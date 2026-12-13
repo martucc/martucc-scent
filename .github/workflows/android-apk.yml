@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,7 +28,18 @@ jobs:
       - name: Build APK debug
         working-directory: android
         run: ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/martucc-scent.apk
       - uses: actions/upload-artifact@v4
         with:
           name: martucc-scent-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Pubblica l'APK nella release "ultima"
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ultima
+          name: Martucc Scent (ultima build)
+          body: APK di debug costruito automaticamente dall'ultimo commit su main. Scaricalo dal telefono e installalo.
+          prerelease: true
+          make_latest: true
+          files: android/app/build/outputs/apk/debug/martucc-scent.apk
