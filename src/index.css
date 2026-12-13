@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --color-ink: #000000;
+  --color-surface: rgb(28 28 30 / 0.72);
+  --color-surface-2: rgb(44 44 46 / 0.8);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-text: #f5f5f7;
+  --color-muted: #8e8e93;
+  --color-faint: #48484a;
+  --color-gold: #d9bf8c;
+  --color-gold-deep: #a8875a;
+  --color-good: #30d158;
+  --color-warn: #ff9f0a;
+  --color-bad: #ff453a;
+  --color-sky: #64d2ff;
+  --radius-card: 1.75rem;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background: var(--color-ink);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  body {
+    background:
+      radial-gradient(60rem 40rem at 85% -10%, rgb(217 191 140 / 0.10), transparent 60%),
+      radial-gradient(50rem 30rem at -10% 10%, rgb(100 210 255 / 0.06), transparent 60%),
+      #000;
+    background-attachment: fixed;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  ::selection {
+    background: rgb(217 191 140 / 0.35);
+  }
+}
+
+@layer components {
+  .glass {
+    background: var(--color-surface);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid var(--color-line);
+  }
+  .gold-text {
+    background: linear-gradient(120deg, #f3e2bd, #d9bf8c 45%, #a8875a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .field {
+    width: 100%;
+    border-radius: 0.875rem;
+    background: rgb(118 118 128 / 0.18);
+    padding: 0.7rem 0.9rem;
+    outline: none;
+    border: 1px solid transparent;
+  }
+  .field:focus {
+    border-color: rgb(217 191 140 / 0.5);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 1rem);
+}
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Solo la prima lettera maiuscola ("Acqua di cocco", non "Acqua Di Cocco"). */
+.cap-first::first-letter {
+  text-transform: uppercase;
+}

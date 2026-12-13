@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Martucc Scent</string>
+    <string name="title_activity_main">Martucc Scent</string>
+    <string name="package_name">com.martucc.scent</string>
+    <string name="custom_url_scheme">com.martucc.scent</string>
+</resources>
