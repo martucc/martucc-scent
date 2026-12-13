@@ -29,7 +29,7 @@ export default function StatsPage() {
 
   async function doImport(f: File) {
     try {
-      dispatch({ type: 'load', data: importJSON(await f.text()) })
+      dispatch({ type: 'load', data: { ...importJSON(await f.text()), settings: data.settings } })
       setMsg('Backup ripristinato.')
     } catch (e) {
       setMsg((e as Error).message)
@@ -69,9 +69,9 @@ export default function StatsPage() {
       ) : (
         <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
           {forgotten.map((u) => (
-            <Link key={u.perfume.id} to={`/profumo/${u.perfume.id}`} className="glass w-36 shrink-0 rounded-[var(--radius-card)] p-4">
+            <Link key={u.perfume.id} to={`/profumo/${u.perfume.id}`} className="card w-36 shrink-0 p-4">
               <Bottle perfume={u.perfume} size={36} />
-              <p className="mt-3 line-clamp-2 text-[14px] font-semibold leading-tight">{u.perfume.name}</p>
+              <p className="display mt-3 line-clamp-2 text-[18px]">{u.perfume.name}</p>
               <p className="mt-1 text-[12px] text-warn">{u.daysSinceLast == null ? 'Mai usato' : `${u.daysSinceLast} giorni fa`}</p>
             </Link>
           ))}
@@ -87,7 +87,7 @@ export default function StatsPage() {
             <div key={u.perfume.id} className="flex items-center justify-between py-3 text-[15px]">
               <span className="truncate pr-3">{u.perfume.name}</span>
               <span className="shrink-0 tabular-nums">
-                <span className="font-semibold">{euro(u.costPerWear, 2)}</span>
+                <span className="display text-[19px]">{euro(u.costPerWear, 2)}</span>
                 <span className="text-[12px] text-muted"> · {u.wears} usi</span>
               </span>
             </div>
@@ -122,7 +122,7 @@ export default function StatsPage() {
 function Kpi({ value, label }: { value: string; label: string }) {
   return (
     <Card className="p-4">
-      <p className="truncate text-[22px] font-semibold tabular-nums">{value}</p>
+      <p className="display truncate text-[30px] tabular-nums">{value}</p>
       <p className="text-[12px] text-muted">{label}</p>
     </Card>
   )

@@ -6,6 +6,7 @@ import { offerLinks } from '../domain/insights'
 import { STATUS_LABEL } from '../domain/labels'
 import { formatDay, todayISO } from '../lib/dates'
 import { Bar, Bottle, Button, Card, Meter, SectionTitle, StatusBadge, euro } from '../components/ui'
+import { CatalogMatchSheet } from '../components/CatalogMatchSheet'
 
 export function BackButton({ to }: { to?: string }) {
   const nav = useNavigate()
@@ -21,6 +22,7 @@ export default function PerfumeDetailPage() {
   const { data, dispatch } = useStore()
   const nav = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [matching, setMatching] = useState(false)
   const p = data.perfumes.find((x) => x.id === id)
 
   if (!p) {
@@ -33,26 +35,26 @@ export default function PerfumeDetailPage() {
   }
 
   const usage = usageByPerfume([p], data.logs, todayISO())[0]
-  const pct = p.bottleMl > 0 ? (p.mlEstimated / p.bottleMl) * 100 : 0
+  const pct = p.bottleMl && p.mlEstimated != null ? (p.mlEstimated / p.bottleMl) * 100 : null
 
   return (
     <div className="rise">
       <div className="flex items-center justify-between">
         <BackButton />
-        <Link to={`/profumo/${p.id}/modifica`} className="py-2 text-[17px] font-semibold text-gold">
+        <Link to={`/profumo/${p.id}/modifica`} className="py-2 text-[16px] tracking-wide text-gold">
           Modifica
         </Link>
       </div>
 
       <div className="flex flex-col items-center pb-6 pt-4 text-center">
         <Bottle perfume={p} size={96} />
-        <p className="mt-6 text-[15px] text-muted">{p.brand}</p>
-        <h1 className="text-[30px] font-bold leading-tight tracking-tight">{p.name}</h1>
+        <p className="eyebrow mt-8">{p.brand}</p>
+        <h1 className="display mt-1 text-[42px]">{p.name}</h1>
         <div className="mt-2 flex items-center gap-2 text-[14px] text-muted">
-          <span>{p.concentration}</span>·<span>{p.bottleMl} ml</span>
+          {[p.concentration, p.bottleMl ? `${p.bottleMl} ml` : null].filter(Boolean).join(' · ')}
           <StatusBadge perfume={p} />
         </div>
-        {p.character && <p className="mt-3 text-[16px] italic text-text/80">“{p.character}”</p>}
+        {p.character && <p className="display mt-4 text-[21px] italic text-gold-soft">“{p.character}”</p>}
         {p.status === 'in_arrivo' && (
           <div className="mt-4 flex flex-col items-center gap-2">
             {p.statusNote && <p className="text-[14px] text-sky">{p.statusNote}</p>}
@@ -62,10 +64,23 @@ export default function PerfumeDetailPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label="Voto" value={`${p.rating}/10`} />
+        <Stat label="Voto" value={p.rating != null ? `${p.rating}/10` : '—'} />
         <Stat label="Utilizzi" value={String(usage.wears)} />
         <Stat label="€ / uso" value={usage.costPerWear != null ? euro(usage.costPerWear, usage.costPerWear < 10 ? 2 : 0) : '—'} />
       </div>
+
+      {(p.profileEstimated || (!p.notes.top.length && !p.notes.heart.length && !p.notes.base.length)) && (
+        <Card className="mt-3 border-gold/30">
+          <p className="display text-[22px]">Profilo da confermare</p>
+          <p className="mt-1 text-[14px] text-muted">
+            {p.profileEstimated ? 'Famiglie, stagioni, longevità e proiezione sono stime iniziali. ' : ''}
+            Importa note e famiglie esatte dal catalogo.
+          </p>
+          <Button className="mt-3 w-full py-2.5 text-[15px]" onClick={() => setMatching(true)}>
+            Completa dal catalogo
+          </Button>
+        </Card>
+      )}
 
       <SectionTitle>Piramide olfattiva</SectionTitle>
       <Card className="space-y-4">
@@ -85,15 +100,21 @@ export default function PerfumeDetailPage() {
 
       <SectionTitle>Flacone</SectionTitle>
       <Card>
-        <div className="mb-2 flex items-baseline justify-between">
-          <span className="text-[15px] text-muted">ml residui stimati</span>
-          <span className="text-[22px] font-semibold tabular-nums">
-            {Math.round(p.mlEstimated * 10) / 10}
-            <span className="text-[14px] text-muted"> / {p.bottleMl} ml</span>
-          </span>
-        </div>
-        <Bar value={p.mlEstimated} max={p.bottleMl} color={pct < 15 ? 'bg-warn' : 'bg-gold'} />
-        <p className="mt-2 text-[12px] text-muted">Scalati 0,1 ml per ogni spruzzo registrato nel diario.</p>
+        {pct != null ? (
+          <>
+            <div className="mb-2 flex items-baseline justify-between">
+              <span className="text-[15px] text-muted">ml residui stimati</span>
+              <span className="display text-[30px] tabular-nums">
+                {Math.round((p.mlEstimated ?? 0) * 10) / 10}
+                <span className="text-[14px] text-muted"> / {p.bottleMl} ml</span>
+              </span>
+            </div>
+            <Bar value={p.mlEstimated ?? 0} max={p.bottleMl ?? 0} color={pct < 15 ? 'bg-warn' : 'bg-gold'} />
+            <p className="mt-2 text-[12px] text-muted">Scalati 0,1 ml per ogni spruzzo registrato nel diario.</p>
+          </>
+        ) : (
+          <p className="text-[14px] text-muted">Formato e ml residui non ancora inseriti. Tocca Modifica per aggiungerli.</p>
+        )}
       </Card>
 
       <SectionTitle>Acquisto</SectionTitle>
@@ -113,12 +134,14 @@ export default function PerfumeDetailPage() {
 
       <SectionTitle>Miglior prezzo</SectionTitle>
       <div className="flex flex-wrap gap-2">
-        {offerLinks(`${p.brand} ${p.name} ${p.concentration}`).map((l) => (
-          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="glass rounded-full px-4 py-2 text-[14px] font-medium text-gold">
+        {offerLinks(`${p.brand} ${p.name} ${p.concentration ?? ''}`.trim()).map((l) => (
+          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full border border-line-strong px-4 py-2 text-[13px] tracking-wide text-gold">
             {l.label} ↗
           </a>
         ))}
       </div>
+
+      {matching && <CatalogMatchSheet perfume={p} onClose={() => setMatching(false)} />}
 
       <div className="mt-10">
         {confirmDelete ? (
@@ -151,7 +174,7 @@ export default function PerfumeDetailPage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card className="p-4 text-center">
-      <p className="text-[20px] font-semibold tabular-nums">{value}</p>
+      <p className="display text-[28px] tabular-nums">{value}</p>
       <p className="text-[12px] text-muted">{label}</p>
     </Card>
   )
@@ -169,11 +192,11 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function NoteRow({ label, notes }: { label: string; notes: string[] }) {
   return (
     <div>
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</p>
+      <p className="eyebrow mb-3">{label}</p>
       {notes.length ? (
         <div className="flex flex-wrap gap-2">
           {notes.map((n) => (
-            <span key={n} className="rounded-full bg-surface-2 px-3 py-1.5 text-[14px] cap-first">
+            <span key={n} className="rounded-full border border-line px-3 py-1.5 text-[13.5px] text-text/85 cap-first">
               {n}
             </span>
           ))}

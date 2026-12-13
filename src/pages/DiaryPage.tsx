@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import type { WearLog } from '../domain/types'
-import { OCCASION_ICON } from '../domain/labels'
 import { isOwned } from '../domain/stats'
 import { useStore } from '../state/store'
 import { formatDay, todayISO } from '../lib/dates'
 import { LogSheet } from '../components/LogSheet'
-import { Bottle, Button, Card, Empty, PageHeader } from '../components/ui'
+import { Bottle, Button, Card, Empty, PageHeader, PlusButton } from '../components/ui'
 
 export default function DiaryPage() {
   const { data } = useStore()
@@ -41,9 +40,7 @@ export default function DiaryPage() {
         eyebrow={`${logs.length} utilizzi registrati`}
         title="Diario"
         action={
-          <button onClick={newLog} aria-label="Nuovo utilizzo" className="grid h-11 w-11 place-items-center rounded-full bg-text text-2xl font-light text-ink active:scale-95">
-            +
-          </button>
+          <PlusButton label="Nuovo utilizzo" onClick={newLog} />
         }
       />
       {logs.length === 0 ? (
@@ -55,7 +52,7 @@ export default function DiaryPage() {
       ) : (
         [...groups.entries()].map(([month, items]) => (
           <section key={month} className="mb-6">
-            <h2 className="mb-2 px-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">{month}</h2>
+            <h2 className="eyebrow mb-3 px-1">{month}</h2>
             <div className="space-y-2">
               {items.map((l) => {
                 const p = byId.get(l.perfumeId)
@@ -65,11 +62,11 @@ export default function DiaryPage() {
                       {p && <Bottle perfume={p} size={36} />}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
-                          <p className="truncate text-[16px] font-semibold">{p?.name ?? 'Profumo eliminato'}</p>
+                          <p className="display truncate text-[21px]">{p?.name ?? 'Profumo eliminato'}</p>
                           <span className="shrink-0 text-[12px] text-muted">{formatDay(l.date)}</span>
                         </div>
                         <p className="mt-0.5 text-[13px] cap-first text-muted">
-                          {OCCASION_ICON[l.occasion]} {l.occasion} · {l.setting} · {Math.round(l.weather.tempC)}°C, {l.weather.humidity}%
+                          {l.occasion} · {l.setting} · {Math.round(l.weather.tempC)}°C, {l.weather.humidity}%
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
                           <Tag>{l.sprays} spruzzi</Tag>
@@ -95,5 +92,5 @@ export default function DiaryPage() {
 }
 
 function Tag({ children, gold }: { children: React.ReactNode; gold?: boolean }) {
-  return <span className={`rounded-full px-2.5 py-1 cap-first ${gold ? 'bg-gold/15 text-gold' : 'bg-surface-2 text-text/75'}`}>{children}</span>
+  return <span className={`rounded-full px-2.5 py-1 cap-first ${gold ? 'border border-gold/40 text-gold' : 'border border-line text-text/70'}`}>{children}</span>
 }

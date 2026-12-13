@@ -44,11 +44,12 @@ export interface Perfume {
   id: string
   brand: string
   name: string
-  concentration: Concentration
-  /** Formato della bottiglia in ml (es. 75, 125). */
-  bottleMl: number
+  /** null = non indicata. */
+  concentration: Concentration | null
+  /** Formato della bottiglia in ml (es. 75, 125). null = non indicato. */
+  bottleMl: number | null
   /** ml residui stimati al momento dell'ultima modifica manuale. Gli spruzzi del diario vengono sottratti. */
-  mlEstimated: number
+  mlEstimated: number | null
   notes: Notes
   /** La prima famiglia è quella principale. */
   families: Family[]
@@ -62,11 +63,17 @@ export interface Perfume {
   shop: string
   /** ISO yyyy-mm-dd */
   purchaseDate: string | null
-  /** Voto personale 1-10. */
-  rating: number
+  /** Voto personale 1-10. null = non ancora votato. */
+  rating: number | null
   status: PerfumeStatus
   /** Testo libero, es. "consegna Sabina". */
   statusNote?: string
+  /** Ricerca per abbinare il profumo al catalogo (brand + nome esatto + concentrazione). */
+  catalogQuery?: string
+  /** Varianti simili da non confondere nell'abbinamento. */
+  matchWarning?: string
+  /** true se famiglie/stagioni/occasioni/longevità/proiezione sono stime da verificare. */
+  profileEstimated?: boolean
   /** true per gli slot ancora da compilare: esclusi dai consigli e dalle statistiche. */
   placeholder?: boolean
 }
@@ -120,4 +127,12 @@ export interface AppData {
   lastWeather: Weather | null
   /** Ultime scelte della schermata Oggi, per ritrovarle all'apertura. */
   todayPrefs?: Omit<DayContext, 'date' | 'weather'>
+  settings?: AppSettings
+  /** Versione del seed già applicata (per aggiornare chi aveva installato una versione precedente). */
+  seedVersion?: number
+}
+
+export interface AppSettings {
+  /** Chiave personale ScentRev per il catalogo. Resta solo sul telefono. */
+  scentrevKey?: string
 }

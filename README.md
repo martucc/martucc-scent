@@ -36,7 +36,7 @@ src/
     stats.ts         più usati, trascurati, costo per uso, distribuzioni
     insights.ts      note della collezione, prossimo acquisto, link offerte
     labels.ts        elenchi e etichette in italiano
-  data/seed.ts       collezione iniziale (unico file da toccare per precaricare profumi)
+  data/seed.ts       collezione iniziale (vuota: la collezione si importa da file o dal catalogo)
   services/
     storage.ts       salvataggio locale (Capacitor Preferences / localStorage), backup JSON
     weather.ts       meteo Lugo da Open-Meteo, senza chiave
@@ -89,9 +89,25 @@ File: `src/domain/recommend.ts`. Deterministico e offline.
 
 Esempio del brief, verificato da test: 4 °C, ufficio, outfit scuro → **Le Male Le Parfum, 3 spruzzi**: "Dolce e pulito. Con 4°C le note calde rendono al meglio; 3 spruzzi, senza diventare pesante in ambiente chiuso."
 
+## Import collezione
+
+Collezione → + → Importa da file. Accetta un backup dell'app, un file collezione dell'app o un elenco semplice (`brand`, `name`, `concentration`, `sizeMl`, `remainingMl`, `pricePaidEur`, `purchasedAt`, `status`, `catalogSearchQuery`, `matchWarning`). I campi assenti restano vuoti; i profumi con lo stesso id vengono aggiornati. Parser in `src/domain/importCollection.ts`.
+
+## Grafica
+
+Direzione "Maison": nero caldo, avorio, champagne usato con parsimonia, filetti sottili, Cormorant Garamond per nomi e titoli, Inter per il resto. Token in `src/index.css`, componenti in `src/components/ui.tsx`. Icona in `android/app/src/main/res/mipmap-*`.
+
 ## Meteo
 
 Open-Meteo per Lugo (44.42 N, 11.91 E). Se manca la rete si usa l'ultimo dato salvato, oppure si inserisce a mano (Oggi → Modifica). Il consiglio funziona sempre.
+
+## Catalogo (ScentRev)
+
+Scopri → Catalogo: ricerca tra oltre 126.000 profumi tramite [ScentRev](https://mcp.scentrev.com), scheda con note e accordi, "Aggiungi alla collezione" che precompila il form. Serve una chiave gratuita (mcp.scentrev.com/keys, 300 chiamate al giorno) da inserire nell'app: resta solo sul telefono e non entra nei backup. Client in `src/services/scentrev.ts` (endpoint MCP, normalizzazione tollerante dei campi).
+
+## Incolla da Fragrantica
+
+Fragrantica non ha API e i suoi termini vietano l'accesso automatico senza accordo scritto, quindi l'app non lo interroga. Nel form del profumo, "Incolla da Fragrantica" legge in locale il testo copiato a mano dalla pagina (descrizione o piramide, in inglese o italiano) e compila note e famiglie. Parser in `src/domain/fragranticaImport.ts`.
 
 ## Offerte
 
@@ -99,5 +115,4 @@ Nella prima versione sono link di ricerca (idealo, Notino, Google Shopping) dal 
 
 ## Da completare
 
-- Confermare formato, ml, prezzo, negozio e voto di Le Male Le Parfum e Le Beau Paradise Garden (valori marcati "da verificare" in `seed.ts`).
 - Funzioni successive (fuori MVP): Layering Lab, Wishlist con storico prezzi, Anti-doppione, AI, integrazione PRISMA.

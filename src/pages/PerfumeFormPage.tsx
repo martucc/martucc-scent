@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { Level, Perfume } from '../domain/types'
 import { CONCENTRATIONS, FAMILIES, OCCASIONS, SEASONS, STATUSES, STATUS_LABEL } from '../domain/labels'
 import { useStore } from '../state/store'
 import { uid } from '../lib/dates'
-import { Button, Card, Chips, Label, MultiChips, SectionTitle, Segmented, Stepper } from '../components/ui'
+import { Button, Card, Chips, Label, MultiChips, SectionTitle, Segmented, Sheet, Stepper } from '../components/ui'
+import { parseFragrantica } from '../domain/fragranticaImport'
 import { BackButton } from './PerfumeDetailPage'
 
 function blank(): Perfume {
@@ -41,7 +42,11 @@ export default function PerfumeFormPage() {
   const { data, dispatch } = useStore()
   const nav = useNavigate()
   const existing = id ? data.perfumes.find((p) => p.id === id) : undefined
-  const [p, setP] = useState<Perfume>(() => (existing ? { ...existing, placeholder: undefined } : blank()))
+  const draft = (useLocation().state as { draft?: Partial<Perfume> } | null)?.draft
+  const [p, setP] = useState<Perfume>(() => (existing ? { ...existing, placeholder: undefined } : { ...blank(), ...draft }))
+  const [pasteOpen, setPasteOpen] = useState(false)
+  const [pasteText, setPasteText] = useState('')
+  const [pasteMsg, setPasteMsg] = useState<string | null>(null)
   const [notesText, setNotesText] = useState({
     top: p.notes.top.join(', '),
     heart: p.notes.heart.join(', '),
@@ -49,6 +54,29 @@ export default function PerfumeFormPage() {
   })
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof Perfume>(k: K, v: Perfume[K]) => setP((x) => ({ ...x, [k]: v }))
+
+  function applyPaste() {
+    const r = parseFragrantica(pasteText)
+    const found = r.notes.top.length + r.notes.heart.length + r.notes.base.length
+    if (!found && !r.families.length) {
+      setPasteMsg('Non ho trovato note nel testo. Copia la parte con la piramide olfattiva o la descrizione.')
+      return
+    }
+    setNotesText({
+      top: r.notes.top.join(', ') || notesText.top,
+      heart: r.notes.heart.join(', ') || notesText.heart,
+      base: r.notes.base.join(', ') || notesText.base,
+    })
+    setP((x) => ({
+      ...x,
+      brand: x.brand || r.brand || '',
+      name: x.name || r.name || '',
+      families: r.families.length ? r.families : x.families,
+    }))
+    setPasteOpen(false)
+    setPasteText('')
+    setPasteMsg(null)
+  }
 
   function save() {
     if (!p.brand.trim() || !p.name.trim()) return setError('Brand e nome sono obbligatori.')
@@ -58,7 +86,7 @@ export default function PerfumeFormPage() {
       brand: p.brand.trim(),
       name: p.name.trim(),
       notes: { top: splitNotes(notesText.top), heart: splitNotes(notesText.heart), base: splitNotes(notesText.base) },
-      mlEstimated: Math.min(p.mlEstimated, p.bottleMl),
+      mlEstimated: p.mlEstimated != null && p.bottleMl != null ? Math.min(p.mlEstimated, p.bottleMl) : p.mlEstimated,
     }
     dispatch({ type: 'upsertPerfume', perfume })
     nav(`/profumo/${perfume.id}`, { replace: true })
@@ -68,11 +96,11 @@ export default function PerfumeFormPage() {
     <div className="rise">
       <div className="flex items-center justify-between">
         <BackButton />
-        <button onClick={save} className="py-2 text-[17px] font-semibold text-gold">
+        <button onClick={save} className="py-2 text-[16px] tracking-wide text-gold">
           Salva
         </button>
       </div>
-      <h1 className="pb-2 pt-3 text-[30px] font-bold tracking-tight">{existing ? 'Modifica profumo' : 'Nuovo profumo'}</h1>
+      <h1 className="display pb-2 pt-4 text-[40px]">{existing ? 'Modifica profumo' : 'Nuovo profumo'}</h1>
 
       <SectionTitle>Identità</SectionTitle>
       <Card className="space-y-4">
@@ -86,7 +114,7 @@ export default function PerfumeFormPage() {
         </div>
         <div>
           <Label>Concentrazione</Label>
-          <Chips options={CONCENTRATIONS} value={p.concentration} onChange={(v) => set('concentration', v)} />
+          <Chips options={['—', ...CONCENTRATIONS] as const} value={p.concentration ?? '—'} onChange={(v) => set('concentration', v === '—' ? null : v)} />
         </div>
         <div>
           <Label>Carattere in poche parole</Label>
@@ -106,16 +134,16 @@ export default function PerfumeFormPage() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>Formato (ml)</Label>
-            <input className="field" type="number" inputMode="numeric" value={p.bottleMl} onChange={(e) => set('bottleMl', Number(e.target.value) || 0)} />
+            <input className="field" type="number" inputMode="numeric" value={p.bottleMl ?? ''} onChange={(e) => set('bottleMl', e.target.value === '' ? null : Number(e.target.value))} />
           </div>
           <div>
             <Label>ml stimati rimasti</Label>
-            <input className="field" type="number" inputMode="decimal" value={p.mlEstimated} onChange={(e) => set('mlEstimated', Number(e.target.value) || 0)} />
+            <input className="field" type="number" inputMode="decimal" value={p.mlEstimated ?? ''} onChange={(e) => set('mlEstimated', e.target.value === '' ? null : Number(e.target.value))} />
           </div>
         </div>
       </Card>
 
-      <SectionTitle>Note</SectionTitle>
+      <SectionTitle right={<button onClick={() => setPasteOpen(true)} className="text-[12.5px] tracking-wide text-gold">Incolla da Fragrantica</button>}>Note</SectionTitle>
       <Card className="space-y-4">
         {(['top', 'heart', 'base'] as const).map((k) => (
           <div key={k}>
@@ -149,7 +177,13 @@ export default function PerfumeFormPage() {
         </div>
         <div>
           <Label>Voto personale</Label>
-          <Stepper value={p.rating} onChange={(n) => set('rating', n)} min={1} max={10} suffix="/10" />
+          {p.rating == null ? (
+            <Button variant="secondary" onClick={() => set('rating', 7)}>
+              Dai un voto
+            </Button>
+          ) : (
+            <Stepper value={p.rating} onChange={(n) => set('rating', n)} min={1} max={10} suffix="/10" />
+          )}
         </div>
       </Card>
 
@@ -176,6 +210,17 @@ export default function PerfumeFormPage() {
           <input className="field" value={p.shop} onChange={(e) => set('shop', e.target.value)} placeholder="Es. Sephora Lugo" />
         </div>
       </Card>
+
+      <Sheet open={pasteOpen} onClose={() => setPasteOpen(false)} title="Incolla da Fragrantica">
+        <p className="mb-3 text-[14px] leading-relaxed text-muted">
+          Apri il profumo su Fragrantica, seleziona e copia la descrizione o la piramide olfattiva, poi incollala qui. Il testo viene letto solo sul telefono.
+        </p>
+        <textarea className="field min-h-40 text-[14px]" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Es. Le note di testa sono cardamomo; le note di cuore sono lavanda e iris; le note di base sono vaniglia…" />
+        {pasteMsg && <p className="mt-2 text-[13px] text-warn">{pasteMsg}</p>}
+        <Button className="mt-4 w-full" onClick={applyPaste}>
+          Compila note e famiglie
+        </Button>
+      </Sheet>
 
       {error && <p className="mt-4 text-center text-[14px] text-bad">{error}</p>}
       <Button className="mt-6 w-full" onClick={save}>

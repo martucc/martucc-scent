@@ -37,15 +37,17 @@ export interface Archetype {
   occasions: Occasion[]
   /** Parole chiave per cercare offerte. */
   query: string
+  /** Ricerca nel catalogo ScentRev (in inglese, come il catalogo). */
+  catalogQuery: string
 }
 
 export const ARCHETYPES: Archetype[] = [
-  { id: 'fresco', title: 'Fresco agrumato o acquatico', families: ['agrumata', 'acquatica', 'fresca'], seasons: ['estate', 'primavera'], occasions: ['palestra', 'università', 'viaggio'], query: 'profumo uomo agrumato fresco' },
-  { id: 'aromatico', title: 'Aromatico pulito da ufficio', families: ['aromatica', 'fougère'], seasons: ['primavera', 'autunno'], occasions: ['lavoro', 'università'], query: 'profumo uomo aromatico fougère' },
-  { id: 'legnoso', title: 'Legnoso elegante', families: ['legnosa', 'chypre'], seasons: ['autunno', 'inverno'], occasions: ['lavoro', 'sera'], query: 'profumo uomo legnoso elegante' },
-  { id: 'ambrato', title: 'Ambrato o gourmand da sera', families: ['ambrata', 'gourmand'], seasons: ['autunno', 'inverno'], occasions: ['sera', 'appuntamento'], query: 'profumo uomo ambrato vaniglia sera' },
-  { id: 'speziato', title: 'Speziato o cuoio di carattere', families: ['speziata', 'cuoio'], seasons: ['inverno'], occasions: ['sera'], query: 'profumo uomo speziato cuoio' },
-  { id: 'floreale', title: 'Floreale luminoso', families: ['floreale'], seasons: ['primavera'], occasions: ['appuntamento', 'università'], query: 'profumo uomo iris floreale' },
+  { id: 'fresco', title: 'Fresco agrumato o acquatico', families: ['agrumata', 'acquatica', 'fresca'], seasons: ['estate', 'primavera'], occasions: ['palestra', 'università', 'viaggio'], query: 'profumo uomo agrumato fresco', catalogQuery: 'fresh citrus' },
+  { id: 'aromatico', title: 'Aromatico pulito da ufficio', families: ['aromatica', 'fougère'], seasons: ['primavera', 'autunno'], occasions: ['lavoro', 'università'], query: 'profumo uomo aromatico fougère', catalogQuery: 'aromatic fougere' },
+  { id: 'legnoso', title: 'Legnoso elegante', families: ['legnosa', 'chypre'], seasons: ['autunno', 'inverno'], occasions: ['lavoro', 'sera'], query: 'profumo uomo legnoso elegante', catalogQuery: 'woody' },
+  { id: 'ambrato', title: 'Ambrato o gourmand da sera', families: ['ambrata', 'gourmand'], seasons: ['autunno', 'inverno'], occasions: ['sera', 'appuntamento'], query: 'profumo uomo ambrato vaniglia sera', catalogQuery: 'amber vanilla' },
+  { id: 'speziato', title: 'Speziato o cuoio di carattere', families: ['speziata', 'cuoio'], seasons: ['inverno'], occasions: ['sera'], query: 'profumo uomo speziato cuoio', catalogQuery: 'leather spicy' },
+  { id: 'floreale', title: 'Floreale luminoso', families: ['floreale'], seasons: ['primavera'], occasions: ['appuntamento', 'università'], query: 'profumo uomo iris floreale', catalogQuery: 'iris' },
 ]
 
 export interface PurchaseSuggestion {

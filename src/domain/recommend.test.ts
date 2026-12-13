@@ -1,11 +1,44 @@
 import { describe, expect, it } from 'vitest'
 import { recommend, computeSprays, heaviness } from './recommend'
-import { SEED_PERFUMES } from '../data/seed'
 import type { DayContext, Perfume, WearLog } from './types'
+
+// Profumi di prova. Le Male con note reali e voto 9/10: l'esempio del brief dipende anche dal gusto.
+const LE_MALE: Perfume = {
+  id: 'jpg-le-male-le-parfum',
+  brand: 'Jean Paul Gaultier',
+  name: 'Le Male Le Parfum',
+  concentration: 'EDP',
+  bottleMl: 125,
+  mlEstimated: 125,
+  notes: { top: ['cardamomo'], heart: ['lavanda', 'iris'], base: ['vaniglia', 'legni'] },
+  families: ['ambrata', 'fougère', 'legnosa'],
+  seasons: ['autunno', 'inverno'],
+  occasions: ['lavoro', 'università', 'sera', 'appuntamento'],
+  longevity: 5,
+  projection: 4,
+  character: 'Dolce e pulito',
+  pricePaid: null,
+  shop: '',
+  purchaseDate: null,
+  rating: 9,
+  status: 'posseduto',
+}
+const PARADISE: Perfume = {
+  ...LE_MALE,
+  id: 'jpg-le-beau-paradise-garden',
+  name: 'Le Beau Paradise Garden',
+  families: ['fresca', 'aromatica', 'legnosa'],
+  seasons: ['primavera', 'estate'],
+  occasions: ['università', 'viaggio', 'appuntamento'],
+  longevity: 3,
+  projection: 3,
+  character: 'Verde, solare e cremoso',
+  rating: 8,
+}
 
 // Profumi di prova (fittizi, solo per i test) per avere concorrenza nel ranking.
 const fresh: Perfume = {
-  ...SEED_PERFUMES[0],
+  ...LE_MALE,
   id: 'test-fresh',
   brand: 'Test',
   name: 'Agrumato Estivo',
@@ -19,7 +52,7 @@ const fresh: Perfume = {
   status: 'posseduto',
 }
 const beast: Perfume = {
-  ...SEED_PERFUMES[0],
+  ...LE_MALE,
   id: 'test-beast',
   brand: 'Test',
   name: 'Cuoio Bomba',
@@ -35,7 +68,7 @@ const beast: Perfume = {
 }
 
 const woody: Perfume = {
-  ...SEED_PERFUMES[0],
+  ...LE_MALE,
   id: 'test-woody',
   brand: 'Test',
   name: 'Legno Invernale',
@@ -49,7 +82,7 @@ const woody: Perfume = {
   status: 'posseduto',
 }
 
-const collection = [...SEED_PERFUMES, fresh, beast, woody]
+const collection = [LE_MALE, PARADISE, fresh, beast, woody]
 
 function ctx(over: Partial<DayContext> = {}): DayContext {
   return {
@@ -74,16 +107,16 @@ describe('esempio del brief', () => {
 })
 
 describe('esclusioni', () => {
-  it('Le Beau Paradise Garden in arrivo è escluso dai consigli', () => {
-    const r = recommend(collection, [], ctx({ weather: { ...ctx().weather, tempC: 27 } }))
+  const incoming = collection.map((p) =>
+    p.id === 'jpg-le-beau-paradise-garden' ? { ...p, status: 'in_arrivo' as const, statusNote: 'Lo consegna Sabina' } : p,
+  )
+  it('un profumo in arrivo è escluso dai consigli', () => {
+    const r = recommend(incoming, [], ctx({ weather: { ...ctx().weather, tempC: 27 } }))
     expect(r.ranked.find((x) => x.perfume.id === 'jpg-le-beau-paradise-garden')).toBeUndefined()
     expect(r.excluded.find((x) => x.perfume.id === 'jpg-le-beau-paradise-garden')?.reason).toMatch(/In arrivo/)
   })
   it('quando arriva torna consigliabile', () => {
-    const delivered = collection.map((p) =>
-      p.id === 'jpg-le-beau-paradise-garden' ? { ...p, status: 'posseduto' as const } : p,
-    )
-    const r = recommend(delivered, [], ctx())
+    const r = recommend(collection, [], ctx())
     expect(r.ranked.some((x) => x.perfume.id === 'jpg-le-beau-paradise-garden')).toBe(true)
   })
 })
@@ -100,8 +133,8 @@ describe('meteo e occasione', () => {
     expect(r.top[0].perfume.id).toBe('test-fresh')
   })
   it('il peso dei profumi è ordinato', () => {
-    expect(heaviness(fresh)).toBeLessThan(heaviness(SEED_PERFUMES[0]))
-    expect(heaviness(SEED_PERFUMES[0])).toBeLessThan(heaviness(beast))
+    expect(heaviness(fresh)).toBeLessThan(heaviness(LE_MALE))
+    expect(heaviness(LE_MALE)).toBeLessThan(heaviness(beast))
   })
 })
 
@@ -152,5 +185,21 @@ describe('spruzzi', () => {
     expect(hot.sprays).toBeGreaterThanOrEqual(1)
     expect(cold.sprays).toBeLessThanOrEqual(6)
     expect(hot.sprays).toBeLessThan(cold.sprays)
+  })
+})
+
+import { migrate } from '../services/storage'
+describe('aggiornamento da v0.1', () => {
+  it('toglie i profumi precaricati e tiene quelli aggiunti a mano e il diario', () => {
+    const old = {
+      version: 1 as const,
+      perfumes: [{ ...LE_MALE, bottleMl: 125 }, { ...LE_MALE, id: 'p-mio', name: 'Aggiunto a mano' }],
+      logs: [{ id: 'l', perfumeId: 'jpg-le-male-le-parfum', date: '2026-12-13', occasion: 'lavoro' as const, setting: 'chiuso' as const, weather: { tempC: 4, humidity: 80, windKmh: 5 }, sprays: 3, durationHours: null, compliments: 0, outfit: { style: 'smart' as const, colors: 'scuri' as const } }],
+      lastWeather: null,
+    }
+    const m = migrate(old)
+    expect(m.perfumes.map((p) => p.id)).toEqual(['p-mio'])
+    expect(m.logs).toHaveLength(1)
+    expect(migrate(m)).toBe(m)
   })
 })

@@ -91,7 +91,7 @@ export function heaviness(p: Perfume): number {
     weights += w
   })
   let h = sum / weights
-  if (RICH_CONCENTRATIONS.includes(p.concentration)) h += 0.5
+  if (p.concentration && RICH_CONCENTRATIONS.includes(p.concentration)) h += 0.5
   return clamp(h, -2, 2)
 }
 
@@ -114,7 +114,7 @@ export function eligibility(p: Perfume): string | null {
   if (p.status === 'in_arrivo') return p.statusNote ? `In arrivo · ${p.statusNote}` : 'In arrivo'
   if (p.status === 'finito') return 'Finito'
   if (p.status === 'venduto') return 'Venduto'
-  if (p.mlEstimated <= 0) return 'Flacone vuoto'
+  if (p.mlEstimated != null && p.mlEstimated <= 0) return 'Flacone vuoto'
   return null
 }
 
@@ -136,7 +136,7 @@ export function recommend(
     ranked.push(scorePerfume(p, logs, ctx))
   }
 
-  ranked.sort((a, b) => b.score - a.score || b.perfume.rating - a.perfume.rating)
+  ranked.sort((a, b) => b.score - a.score || (b.perfume.rating ?? 0) - (a.perfume.rating ?? 0))
   return { top: ranked.slice(0, topN), ranked, excluded }
 }
 
@@ -154,7 +154,7 @@ export function scorePerfume(p: Perfume, logs: WearLog[], ctx: DayContext): Reco
   // La rotazione premia i trascurati solo se sono adatti alla giornata.
   const fitSoFar = factors.slice(0, 4).reduce((s, f) => s + f.points, 0)
   factors.push(rotationFactor(p, logs, ctx, fitSoFar))
-  if (p.mlEstimated < 5) {
+  if (p.mlEstimated != null && p.mlEstimated < 5) {
     factors.push({
       key: 'scorta',
       label: 'Scorta',
@@ -319,7 +319,7 @@ function outfitFactor(p: Perfume, h: number, ctx: DayContext): Factor {
   }
 
   if (style === 'elegante') {
-    if (has('legnosa', 'ambrata', 'cuoio', 'chypre') || RICH_CONCENTRATIONS.includes(p.concentration)) {
+    if (has('legnosa', 'ambrata', 'cuoio', 'chypre') || (p.concentration != null && RICH_CONCENTRATIONS.includes(p.concentration))) {
       points += 4
       parts.push('carattere elegante')
     }
@@ -364,8 +364,8 @@ function tasteFactor(p: Perfume): Factor {
   return {
     key: 'gusto',
     label: 'Gusto',
-    points: (p.rating - 5) * 2,
-    detail: `Il tuo voto: ${p.rating}/10.`,
+    points: p.rating == null ? 0 : (p.rating - 5) * 2,
+    detail: p.rating == null ? 'Non ancora votato.' : `Il tuo voto: ${p.rating}/10.`,
   }
 }
 
@@ -427,7 +427,7 @@ export function computeSprays(p: Perfume, ctx: DayContext): { sprays: number; re
   s += (3 - p.projection) * 0.5
   if (p.projection >= 4) why.push('proiezione alta')
   if (p.projection <= 2) why.push('proiezione bassa')
-  if (RICH_CONCENTRATIONS.includes(p.concentration)) {
+  if (p.concentration && RICH_CONCENTRATIONS.includes(p.concentration)) {
     s -= 0.5
     why.push('concentrazione ricca')
   }

@@ -8,6 +8,7 @@ import PerfumeFormPage from './pages/PerfumeFormPage'
 import DiaryPage from './pages/DiaryPage'
 import StatsPage from './pages/StatsPage'
 import DiscoverPage from './pages/DiscoverPage'
+import CatalogPage from './pages/CatalogPage'
 
 const TABS = [
   { to: '/', label: 'Oggi', icon: 'M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
@@ -21,21 +22,26 @@ function TabBar() {
   const { pathname } = useLocation()
   if (pathname.startsWith('/profumo')) return null
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 flex justify-center px-4">
-      <div className="glass mb-2 flex w-full max-w-md justify-between rounded-full px-2 py-1.5 shadow-2xl shadow-black/60">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/92 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-lg justify-between px-3 pt-2">
         {TABS.map((t) => (
           <NavLink
             key={t.to}
             to={t.to}
             end={t.to === '/'}
             className={({ isActive }) =>
-              cx('flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10.5px] font-medium transition-colors', isActive ? 'text-gold' : 'text-muted')
+              cx('flex flex-1 flex-col items-center gap-1 pb-1 text-[10px] tracking-[0.08em] transition-colors', isActive ? 'text-gold' : 'text-muted')
             }
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <path d={t.icon} />
-            </svg>
-            {t.label}
+            {({ isActive }) => (
+              <>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={t.icon} />
+                </svg>
+                <span>{t.label}</span>
+                <span className={cx('h-[3px] w-[3px] rounded-full', isActive ? 'bg-gold' : 'bg-transparent')} />
+              </>
+            )}
           </NavLink>
         ))}
       </div>
@@ -45,14 +51,15 @@ function TabBar() {
 
 function Shell() {
   const { ready } = useStore()
-  if (!ready) return <div className="grid h-full place-items-center text-muted">Martucc Scent</div>
+  if (!ready) return <div className="display grid h-screen place-items-center text-[28px] text-muted">Martucc Scent</div>
   return (
     <>
-      <main className="safe-top mx-auto max-w-lg px-4 pb-32">
+      <main className="safe-top mx-auto max-w-lg px-5 pb-32">
         <Routes>
           <Route path="/" element={<TodayPage />} />
           <Route path="/collezione" element={<CollectionPage />} />
           <Route path="/scopri" element={<DiscoverPage />} />
+          <Route path="/catalogo" element={<CatalogPage />} />
           <Route path="/diario" element={<DiaryPage />} />
           <Route path="/statistiche" element={<StatsPage />} />
           <Route path="/profumo/nuovo" element={<PerfumeFormPage />} />

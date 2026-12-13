@@ -14,7 +14,14 @@ export default function DiscoverPage() {
 
   return (
     <div className="rise">
-      <PageHeader eyebrow="Note e prossimi acquisti" title="Scopri" />
+      <PageHeader eyebrow="Catalogo, note e prossimi acquisti" title="Scopri" />
+
+      <Link to="/catalogo" className="card relative block overflow-hidden p-6 transition-transform active:scale-[0.99]">
+        <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-gold/20 blur-3xl" />
+        <p className="eyebrow text-gold">Catalogo</p>
+        <p className="display mt-2 text-[30px]">Cerca tra oltre 126.000 profumi</p>
+        <p className="mt-1 text-[14px] text-muted">Note, accordi e aggiunta alla collezione con un tocco.</p>
+      </Link>
 
       <SectionTitle right={<span className="text-[13px] text-muted">{notes.length} note</span>}>Note della collezione</SectionTitle>
       {notes.length === 0 ? (
@@ -63,8 +70,8 @@ export default function DiscoverPage() {
         <div className="space-y-3">
           {suggestions.map((s, i) => (
             <Card key={s.archetype.id} className={cx(i === 0 && 'border-gold/30')}>
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">{i === 0 ? 'Priorità' : 'Da valutare'}</p>
-              <p className="mt-1 text-[19px] font-semibold tracking-tight">{s.archetype.title}</p>
+              <p className="eyebrow text-gold">{i === 0 ? 'Priorità' : 'Da valutare'}</p>
+              <p className="display mt-2 text-[26px]">{s.archetype.title}</p>
               <p className="mt-1 text-[13px] cap-first text-muted">
                 {s.archetype.families.join(' · ')} — {s.archetype.seasons.join(', ')}
               </p>
@@ -74,8 +81,11 @@ export default function DiscoverPage() {
                 ))}
               </ul>
               <div className="mt-4 flex flex-wrap gap-2">
+                <Link to={`/catalogo?q=${encodeURIComponent(s.archetype.catalogQuery)}`} className="rounded-full bg-gold px-3.5 py-1.5 text-[12.5px] font-medium tracking-wide text-ink">
+                  Cerca nel catalogo
+                </Link>
                 {offerLinks(s.archetype.query).map((l) => (
-                  <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-medium text-gold">
+                  <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full border border-line-strong px-3.5 py-1.5 text-[12.5px] tracking-wide text-gold">
                     Offerte su {l.label} ↗
                   </a>
                 ))}

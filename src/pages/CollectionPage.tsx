@@ -1,16 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../state/store'
 import { isReal } from '../domain/stats'
-import { Bottle, Chips, Empty, Button, PageHeader, StatusBadge, cx } from '../components/ui'
+import { importCollection } from '../domain/importCollection'
+import { Bottle, Button, Chips, Empty, PageHeader, PlusButton, Sheet, StatusBadge } from '../components/ui'
 
 const FILTERS = ['tutti', 'posseduti', 'in arrivo', 'archivio'] as const
 type Filter = (typeof FILTERS)[number]
 
 export default function CollectionPage() {
-  const { data } = useStore()
+  const { data, dispatch } = useStore()
   const [filter, setFilter] = useState<Filter>('tutti')
   const [q, setQ] = useState('')
+  const [menu, setMenu] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   const all = data.perfumes.filter(isReal)
   const list = all
@@ -25,67 +29,107 @@ export default function CollectionPage() {
       if (!s) return true
       return [p.brand, p.name, ...p.notes.top, ...p.notes.heart, ...p.notes.base, ...p.families].some((x) => x.toLowerCase().includes(s))
     })
-    .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name))
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
 
   const owned = all.filter((p) => p.status === 'posseduto').length
 
+  async function onFile(f: File) {
+    try {
+      const r = importCollection(data, await f.text())
+      dispatch({ type: 'load', data: r.data })
+      setMsg(
+        `Importati ${r.added} profumi${r.updated ? `, aggiornati ${r.updated}` : ''}${r.logsAdded ? `, ${r.logsAdded} voci di diario` : ''}.`,
+      )
+    } catch (e) {
+      setMsg((e as Error).message)
+    }
+    setMenu(false)
+  }
+
   return (
     <div className="rise">
-      <PageHeader
-        eyebrow={`${owned} posseduti · ${all.length} totali`}
-        title="Collezione"
-        action={
-          <Link to="/profumo/nuovo" aria-label="Aggiungi profumo" className="grid h-11 w-11 place-items-center rounded-full bg-text text-2xl font-light text-ink active:scale-95">
-            +
-          </Link>
-        }
-      />
-      <input className="field mb-3" placeholder="Cerca per nome, brand, nota…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Chips options={FILTERS} value={filter} onChange={setFilter} />
+      <PageHeader eyebrow={all.length ? `${owned} posseduti · ${all.length} in totale` : 'La tua collezione'} title="Collezione" action={<PlusButton label="Aggiungi" onClick={() => setMenu(true)} />} />
 
-      {list.length === 0 ? (
+      {msg && (
+        <p className="card mb-4 p-4 text-[14px] text-gold-soft" onClick={() => setMsg(null)}>
+          {msg}
+        </p>
+      )}
+
+      {all.length > 0 && (
+        <>
+          <input className="field mb-3" placeholder="Cerca per nome, brand o nota" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Chips options={FILTERS} value={filter} onChange={setFilter} />
+        </>
+      )}
+
+      {all.length === 0 ? (
+        <Empty
+          title="Inizia la collezione"
+          text="Importa il file con i tuoi profumi, cercali nel catalogo o aggiungili a mano."
+          action={
+            <div className="flex flex-col gap-2">
+              <Button onClick={() => fileRef.current?.click()}>Importa da file</Button>
+              <Link to="/catalogo">
+                <Button variant="secondary" className="w-full">
+                  Cerca nel catalogo
+                </Button>
+              </Link>
+            </div>
+          }
+        />
+      ) : list.length === 0 ? (
         <div className="mt-4">
-          <Empty
-            title={all.length === 0 ? 'La collezione è vuota' : 'Nessun risultato'}
-            text={all.length === 0 ? 'Aggiungi il primo profumo con il pulsante +.' : 'Prova un altro filtro o una ricerca diversa.'}
-            action={
-              all.length === 0 && (
-                <Link to="/profumo/nuovo">
-                  <Button>Aggiungi profumo</Button>
-                </Link>
-              )
-            }
-          />
+          <Empty title="Nessun risultato" text="Prova un altro filtro o una ricerca diversa." />
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3">
           {list.map((p) => {
-            const pct = p.bottleMl > 0 ? Math.min(100, (p.mlEstimated / p.bottleMl) * 100) : 0
+            const pct = p.bottleMl && p.mlEstimated != null ? Math.min(100, (p.mlEstimated / p.bottleMl) * 100) : null
             return (
-              <Link key={p.id} to={`/profumo/${p.id}`} className="glass flex flex-col rounded-[var(--radius-card)] p-4 transition-transform active:scale-[0.97]">
+              <Link key={p.id} to={`/profumo/${p.id}`} className="card flex flex-col p-4 transition-transform active:scale-[0.98]">
                 <div className="flex items-start justify-between">
-                  <Bottle perfume={p} size={46} />
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-[13px] font-semibold text-gold">★ {p.rating}</span>
+                  <Bottle perfume={p} size={40} />
+                  <div className="flex flex-col items-end gap-1.5">
+                    {p.rating != null && <span className="display text-[20px] text-gold">{p.rating}</span>}
                     <StatusBadge perfume={p} />
                   </div>
                 </div>
-                <p className="mt-4 truncate text-[12px] text-muted">{p.brand}</p>
-                <p className="line-clamp-2 min-h-[2.5em] text-[16px] font-semibold leading-tight tracking-tight">{p.name}</p>
-                <p className="mt-1 text-[12px] cap-first text-muted">
-                  {p.concentration} · {p.families[0]}
+                <p className="eyebrow mt-5 truncate">{p.brand}</p>
+                <p className="display mt-1 line-clamp-2 min-h-[2.1em] text-[21px]">{p.name}</p>
+                <p className="mt-2 text-[11.5px] text-muted cap-first">
+                  {[p.concentration, p.families[0]].filter(Boolean).join(' · ') || 'Profilo da completare'}
                 </p>
-                <div className="mt-3 h-1 overflow-hidden rounded-full bg-faint/40">
-                  <div className={cx('h-full rounded-full', pct < 15 ? 'bg-warn' : 'bg-text/70')} style={{ width: `${pct}%` }} />
+                <div className="mt-3 h-[2px] overflow-hidden rounded-full bg-faint/50">
+                  {pct != null && <div className={pct < 15 ? 'h-full bg-warn' : 'h-full bg-gold/80'} style={{ width: `${pct}%` }} />}
                 </div>
-                <p className="mt-1 text-[11px] text-muted tabular-nums">
-                  {Math.round(p.mlEstimated)} / {p.bottleMl} ml
+                <p className="mt-1.5 text-[10.5px] tracking-wide text-muted tabular-nums">
+                  {pct != null ? `${Math.round(p.mlEstimated ?? 0)} / ${p.bottleMl} ml` : 'Formato da inserire'}
                 </p>
               </Link>
             )
           })}
         </div>
       )}
+
+      <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+
+      <Sheet open={menu} onClose={() => setMenu(false)} title="Aggiungi">
+        <div className="space-y-2">
+          <Link to="/profumo/nuovo" className="card block p-5">
+            <p className="display text-[22px]">A mano</p>
+            <p className="mt-1 text-[13px] text-muted">Compila tu i dati, con l'aiuto di "Incolla da Fragrantica".</p>
+          </Link>
+          <Link to="/catalogo" className="card block p-5">
+            <p className="display text-[22px]">Dal catalogo</p>
+            <p className="mt-1 text-[13px] text-muted">Cerca tra oltre 126.000 profumi, note e accordi inclusi.</p>
+          </Link>
+          <button onClick={() => fileRef.current?.click()} className="card block w-full p-5 text-left">
+            <p className="display text-[22px]">Importa da file</p>
+            <p className="mt-1 text-[13px] text-muted">Un file JSON con la tua collezione o un backup dell'app. I profumi già presenti vengono aggiornati.</p>
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

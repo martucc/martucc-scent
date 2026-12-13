@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { DayContext, Weather } from '../domain/types'
-import { COLORS, INTENSITIES, OCCASION_ICON, OCCASIONS, SETTINGS, STYLES } from '../domain/labels'
+import { COLORS, INTENSITIES, OCCASIONS, SETTINGS, STYLES } from '../domain/labels'
 import { recommend, type Recommendation } from '../domain/recommend'
-import { fetchWeather, LUGO, weatherIcon, weatherLabel } from '../services/weather'
+import { fetchWeather, LUGO, weatherLabel } from '../services/weather'
 import { useStore } from '../state/store'
 import { todayISO } from '../lib/dates'
 import { LogSheet } from '../components/LogSheet'
-import { Bottle, Button, Card, Chips, Empty, Label, ScoreRing, SectionTitle, Segmented, Sheet, capFirst, cx } from '../components/ui'
+import { Bottle, Button, Chips, Empty, Label, ScoreRing, SectionTitle, Segmented, Sheet, capFirst, cx } from '../components/ui'
 
 const DEFAULT_PREFS: Omit<DayContext, 'date' | 'weather'> = {
   occasion: 'lavoro',
@@ -66,107 +66,122 @@ export default function TodayPage() {
   const result = useMemo(() => recommend(data.perfumes, data.logs, ctx), [data.perfumes, data.logs, JSON.stringify(ctx)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const dateLabel = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const [hero, ...alts] = result.top
+  const [ctxOpen, setCtxOpen] = useState(false)
 
   return (
     <div className="rise">
-      <header className="px-1 pb-5 pt-2">
-        <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-muted">{dateLabel}</p>
-        <h1 className="text-[34px] font-bold leading-tight tracking-tight">
-          {greeting()}, <span className="gold-text">Martucc</span>
+      <header className="px-1 pb-8 pt-4">
+        <p className="eyebrow mb-3">{dateLabel}</p>
+        <h1 className="display text-[46px]">
+          {greeting()},<br />
+          <em className="text-gold">Martucc</em>
         </h1>
       </header>
 
       {/* Meteo */}
-      <Card className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold/15 blur-3xl" />
-        <div className="flex items-start justify-between">
+      <section className="px-1">
+        <div className="flex items-end justify-between">
           <div>
-            <p className="text-[15px] font-medium text-muted">{LUGO.name}</p>
-            <p className="mt-1 text-[56px] font-light leading-none tracking-tighter tabular-nums">
-              {Math.round(weather.tempC)}°
-            </p>
-            <p className="mt-2 text-[15px] text-text/80">
-              {weatherLabel(weather.code) || (data.lastWeather ? 'Inserito a mano' : 'Meteo non ancora disponibile')}
-            </p>
+            <p className="eyebrow">{LUGO.name}</p>
+            <p className="display mt-1 text-[72px] leading-none tabular-nums">{Math.round(weather.tempC)}°</p>
           </div>
-          <div className="text-right">
-            <p className="text-[40px] leading-none text-gold">{weatherIcon(weather.code)}</p>
-            <p className="mt-3 text-[13px] text-muted">Umidità {weather.humidity}%</p>
-            <p className="text-[13px] text-muted">Vento {weather.windKmh} km/h</p>
+          <div className="pb-2 text-right text-[13px] leading-6 text-muted">
+            <p className="text-text/85">{weatherLabel(weather.code) || (data.lastWeather ? 'Inserito a mano' : 'Meteo da inserire')}</p>
+            <p>Umidità {weather.humidity}%</p>
+            <p>Vento {weather.windKmh} km/h</p>
           </div>
         </div>
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-          <p className="text-[12px] text-muted">
-            {weather.source === 'online' && 'Aggiornato ' + new Date(weather.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
+        <div className="mt-3 flex items-center justify-between text-[12px]">
+          <span className="text-muted">
+            {weather.source === 'online' && 'Aggiornato alle ' + new Date(weather.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
             {weather.source === 'cache' && 'Ultimo dato salvato'}
             {weather.source === 'manuale' && 'Inserimento manuale'}
-          </p>
-          <div className="flex gap-4 text-[14px] font-semibold text-gold">
+          </span>
+          <span className="flex gap-5 tracking-wide text-gold">
             <button onClick={() => setEditWeather(true)}>Modifica</button>
             <button onClick={refresh} disabled={loading}>
               {loading ? 'Aggiorno…' : 'Aggiorna'}
             </button>
-          </div>
+          </span>
         </div>
         {weatherError && <p className="mt-2 text-[12px] text-warn">{weatherError}</p>}
-      </Card>
+      </section>
+
+      <div className="hairline my-7" />
 
       {/* Contesto */}
-      <SectionTitle>La tua giornata</SectionTitle>
-      <Card className="space-y-5">
+      <button onClick={() => setCtxOpen(true)} className="card flex w-full items-center justify-between p-5 text-left active:scale-[0.99] transition-transform">
         <div>
-          <Label>Occasione</Label>
-          <Chips options={OCCASIONS} value={prefs.occasion} onChange={(v) => setPrefs({ occasion: v })} render={(o) => `${OCCASION_ICON[o]} ${capFirst(o)}`} />
+          <p className="eyebrow mb-2">La tua giornata</p>
+          <p className="display text-[24px] leading-tight">
+            {capFirst(prefs.occasion)}
+          </p>
+          <p className="mt-1 text-[13px] text-muted">
+            Ambiente {prefs.setting} · {prefs.outfit.style}, colori {prefs.outfit.colors} · intensità {prefs.intensity}
+          </p>
         </div>
-        <div>
-          <Label>Ambiente</Label>
-          <Segmented options={SETTINGS} value={prefs.setting} onChange={(v) => setPrefs({ setting: v })} />
-        </div>
-        <div>
-          <Label>Outfit</Label>
-          <div className="space-y-2">
-            <Chips options={STYLES} value={prefs.outfit.style} onChange={(v) => setPrefs({ outfit: { ...prefs.outfit, style: v } })} />
-            <Chips options={COLORS} value={prefs.outfit.colors} onChange={(v) => setPrefs({ outfit: { ...prefs.outfit, colors: v } })} render={(c) => `colori ${c}`} />
-          </div>
-        </div>
-        <div>
-          <Label>Intensità</Label>
-          <Segmented options={INTENSITIES} value={prefs.intensity} onChange={(v) => setPrefs({ intensity: v })} />
-        </div>
-      </Card>
+        <span className="text-[22px] text-gold">›</span>
+      </button>
 
       {/* Consigli */}
       <SectionTitle>Da indossare oggi</SectionTitle>
-      {result.top.length === 0 ? (
+      {!hero ? (
         <Empty
-          title="Nessun profumo disponibile"
-          text="Aggiungi i profumi che possiedi per ricevere un consiglio."
+          title="Nessun profumo, per ora"
+          text="Importa la tua collezione o aggiungi i profumi che possiedi: il consiglio arriva subito."
           action={
-            <Link to="/profumo/nuovo">
-              <Button>Aggiungi profumo</Button>
+            <Link to="/collezione">
+              <Button>Vai alla collezione</Button>
             </Link>
           }
         />
       ) : (
-        <div className="space-y-3">
-          {result.top.map((r, i) => (
-            <RecommendationCard key={r.perfume.id} rec={r} rank={i + 1} onWear={() => setWearing(r)} />
-          ))}
-        </div>
+        <>
+          <HeroCard rec={hero} onWear={() => setWearing(hero)} />
+          <div className="mt-3 space-y-3">
+            {alts.map((r, i) => (
+              <AltCard key={r.perfume.id} rec={r} rank={i + 2} onWear={() => setWearing(r)} />
+            ))}
+          </div>
+        </>
       )}
 
       {result.excluded.length > 0 && (
-        <p className="mt-4 px-1 text-[13px] leading-relaxed text-muted">
+        <p className="mt-6 px-1 text-[12px] leading-relaxed text-muted">
           Esclusi dai consigli: {result.excluded.map((e) => `${e.perfume.name} (${e.reason})`).join(', ')}.
         </p>
       )}
 
-      <WeatherSheet
-        open={editWeather}
-        onClose={() => setEditWeather(false)}
-        weather={weather}
-        onSave={(w) => dispatch({ type: 'setWeather', weather: w })}
-      />
+      <Sheet open={ctxOpen} onClose={() => setCtxOpen(false)} title="La tua giornata">
+        <div className="space-y-6">
+          <div>
+            <Label>Occasione</Label>
+            <Chips options={OCCASIONS} value={prefs.occasion} onChange={(v) => setPrefs({ occasion: v })}  />
+          </div>
+          <div>
+            <Label>Ambiente</Label>
+            <Segmented options={SETTINGS} value={prefs.setting} onChange={(v) => setPrefs({ setting: v })} />
+          </div>
+          <div>
+            <Label>Stile</Label>
+            <Chips options={STYLES} value={prefs.outfit.style} onChange={(v) => setPrefs({ outfit: { ...prefs.outfit, style: v } })} />
+          </div>
+          <div>
+            <Label>Colori dell'outfit</Label>
+            <Chips options={COLORS} value={prefs.outfit.colors} onChange={(v) => setPrefs({ outfit: { ...prefs.outfit, colors: v } })} />
+          </div>
+          <div>
+            <Label>Intensità</Label>
+            <Segmented options={INTENSITIES} value={prefs.intensity} onChange={(v) => setPrefs({ intensity: v })} />
+          </div>
+          <Button className="w-full" onClick={() => setCtxOpen(false)}>
+            Mostra i consigli
+          </Button>
+        </div>
+      </Sheet>
+
+      <WeatherSheet open={editWeather} onClose={() => setEditWeather(false)} weather={weather} onSave={(w) => dispatch({ type: 'setWeather', weather: w })} />
 
       {wearing && (
         <LogSheet
@@ -189,65 +204,108 @@ export default function TodayPage() {
   )
 }
 
-function RecommendationCard({ rec, rank, onWear }: { rec: Recommendation; rank: number; onWear: () => void }) {
+function SprayDots({ n }: { n: number }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="flex gap-1">
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} className={cx('h-1.5 w-1.5 rounded-full', i < n ? 'bg-gold' : 'bg-faint/60')} />
+        ))}
+      </span>
+      <span className="text-[13px] text-text/85">
+        {n} {n === 1 ? 'spruzzo' : 'spruzzi'}
+      </span>
+    </span>
+  )
+}
+
+function Factors({ rec }: { rec: Recommendation }) {
+  return (
+    <div className="mt-5 space-y-3 border-t border-line pt-5">
+      <p className="text-[12px] text-muted">Base 30 punti, poi:</p>
+      {rec.factors.map((f) => (
+        <div key={f.key} className="flex gap-3 text-[13px] leading-snug">
+          <span className={cx('w-11 shrink-0 text-right tabular-nums', f.points > 0 ? 'text-good' : f.points < 0 ? 'text-bad' : 'text-muted')}>
+            {f.points > 0 ? '+' : ''}
+            {f.points}
+          </span>
+          <span className="w-20 shrink-0 text-text/85">{f.label}</span>
+          <span className="text-muted">{f.detail}</span>
+        </div>
+      ))}
+      <p className="pt-1 text-[12px] text-muted">Spruzzi: {rec.spraysReason}</p>
+    </div>
+  )
+}
+
+function HeroCard({ rec, onWear }: { rec: Recommendation; onWear: () => void }) {
   const [open, setOpen] = useState(false)
   const p = rec.perfume
   return (
-    <Card className={cx(rank === 1 && 'border-gold/30')}>
-      <div className="flex gap-4">
-        <Link to={`/profumo/${p.id}`} className="shrink-0">
-          <Bottle perfume={p} size={rank === 1 ? 60 : 48} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">
-            {rank === 1 ? 'Il consiglio di oggi' : `Alternativa ${rank - 1}`}
-          </p>
-          <Link to={`/profumo/${p.id}`}>
-            <p className="truncate text-[13px] text-muted">{p.brand}</p>
-            <p className={cx('font-semibold leading-tight tracking-tight', rank === 1 ? 'text-[22px]' : 'text-[18px]')}>{p.name}</p>
-          </Link>
-        </div>
-        <ScoreRing score={rec.score} size={rank === 1 ? 56 : 46} />
+    <div className="card relative overflow-hidden p-6">
+      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold/10 blur-3xl" />
+      <div className="flex items-start justify-between">
+        <p className="eyebrow text-gold">N° 1 · Il profumo di oggi</p>
+        <ScoreRing score={rec.score} size={44} />
       </div>
-
-      <div className="mt-4 flex items-center gap-3">
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-gold/15 px-3 py-1.5 text-[14px] font-semibold text-gold">
-          {rec.sprays} {rec.sprays === 1 ? 'spruzzo' : 'spruzzi'}
-        </span>
-        <span className="text-[12px] text-muted">{rec.spraysReason}</span>
-      </div>
-      <p className="mt-3 text-[15px] leading-relaxed text-text/90">{rec.motivation}</p>
-
-      {open && (
-        <div className="mt-4 space-y-2.5 border-t border-line pt-4">
-          <p className="text-[12px] text-muted">Base 30 punti, poi:</p>
-          {rec.factors.map((f) => (
-            <div key={f.key} className="flex gap-3 text-[13px]">
-              <span
-                className={cx(
-                  'w-12 shrink-0 text-right font-semibold tabular-nums',
-                  f.points > 0 ? 'text-good' : f.points < 0 ? 'text-bad' : 'text-muted',
-                )}
-              >
-                {f.points > 0 ? '+' : ''}
-                {f.points}
-              </span>
-              <span className="w-20 shrink-0 font-medium">{f.label}</span>
-              <span className="text-muted">{f.detail}</span>
-            </div>
-          ))}
+      <Link to={`/profumo/${p.id}`} className="mt-4 flex items-end gap-5">
+        <Bottle perfume={p} size={66} />
+        <div className="min-w-0 pb-1">
+          <p className="eyebrow mb-1.5">{p.brand}</p>
+          <p className="display text-[34px]">{p.name}</p>
         </div>
-      )}
-
-      <div className="mt-4 flex gap-2">
-        <Button variant="secondary" className="flex-1 py-2.5 text-[15px]" onClick={() => setOpen(!open)}>
-          {open ? 'Chiudi' : 'Perché?'}
-        </Button>
-        <Button className="flex-1 py-2.5 text-[15px]" onClick={onWear}>
+      </Link>
+      <p className="display mt-6 text-[20px] italic leading-snug text-text/90">{rec.motivation}</p>
+      <div className="mt-5">
+        <SprayDots n={rec.sprays} />
+      </div>
+      {open && <Factors rec={rec} />}
+      <div className="mt-6 flex gap-2">
+        <Button className="flex-1" onClick={onWear}>
           Lo indosso
         </Button>
+        <Button variant="secondary" className="flex-1" onClick={() => setOpen(!open)}>
+          {open ? 'Chiudi' : 'Perché'}
+        </Button>
       </div>
-    </Card>
+    </div>
+  )
+}
+
+function AltCard({ rec, rank, onWear }: { rec: Recommendation; rank: number; onWear: () => void }) {
+  const [open, setOpen] = useState(false)
+  const p = rec.perfume
+  return (
+    <div className="card p-5">
+      <div className="flex items-center gap-4" onClick={() => setOpen(!open)}>
+        <span className="display w-7 text-[22px] text-muted">{rank}</span>
+        <Bottle perfume={p} size={34} />
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow mb-1">{p.brand}</p>
+          <p className="display truncate text-[23px]">{p.name}</p>
+        </div>
+        <ScoreRing score={rec.score} size={38} />
+      </div>
+      {open && (
+        <>
+          <p className="display mt-4 text-[17px] italic leading-snug text-text/85">{rec.motivation}</p>
+          <div className="mt-4">
+            <SprayDots n={rec.sprays} />
+          </div>
+          <Factors rec={rec} />
+          <div className="mt-5 flex gap-2">
+            <Button className="flex-1 py-2.5" onClick={onWear}>
+              Lo indosso
+            </Button>
+            <Link to={`/profumo/${p.id}`} className="flex-1">
+              <Button variant="secondary" className="w-full py-2.5">
+                Scheda
+              </Button>
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
-import type { AppData, DayContext, Perfume, Weather, WearLog } from '../domain/types'
+import type { AppData, AppSettings, DayContext, Perfume, Weather, WearLog } from '../domain/types'
 import { ML_PER_SPRAY } from '../domain/stats'
 import { initialData, loadData, saveData } from '../services/storage'
 
@@ -12,12 +12,15 @@ type Action =
   | { type: 'deleteLog'; id: string }
   | { type: 'setWeather'; weather: Weather }
   | { type: 'setTodayPrefs'; prefs: Omit<DayContext, 'date' | 'weather'> }
+  | { type: 'setSettings'; settings: AppSettings }
 
 /** Gli spruzzi registrati nel diario scalano i ml stimati del flacone. */
 function adjustMl(perfumes: Perfume[], perfumeId: string, sprayDelta: number): Perfume[] {
   return perfumes.map((p) =>
     p.id === perfumeId
-      ? { ...p, mlEstimated: Math.max(0, Math.round((p.mlEstimated - sprayDelta * ML_PER_SPRAY) * 10) / 10) }
+      ? p.mlEstimated == null
+        ? p
+        : { ...p, mlEstimated: Math.max(0, Math.round((p.mlEstimated - sprayDelta * ML_PER_SPRAY) * 10) / 10) }
       : p,
   )
 }
@@ -67,6 +70,8 @@ export function reducer(state: AppData, a: Action): AppData {
       return { ...state, lastWeather: a.weather }
     case 'setTodayPrefs':
       return { ...state, todayPrefs: a.prefs }
+    case 'setSettings':
+      return { ...state, settings: { ...state.settings, ...a.settings } }
   }
 }
 
