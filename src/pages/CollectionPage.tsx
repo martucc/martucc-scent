@@ -51,7 +51,7 @@ export default function CollectionPage() {
       <PageHeader eyebrow={all.length ? `${owned} posseduti · ${all.length} in totale` : 'La tua collezione'} title="Collezione" action={<PlusButton label="Aggiungi" onClick={() => setMenu(true)} />} />
 
       {msg && (
-        <p className="card mb-4 p-4 text-[14px] text-gold-soft" onClick={() => setMsg(null)}>
+        <p className="card mb-4 p-4 text-[15px] text-gold-soft" onClick={() => setMsg(null)}>
           {msg}
         </p>
       )}
@@ -91,19 +91,19 @@ export default function CollectionPage() {
                 <div className="flex items-start justify-between">
                   <Bottle perfume={p} size={40} />
                   <div className="flex flex-col items-end gap-1.5">
-                    {p.rating != null && <span className="display text-[20px] text-gold">{p.rating}</span>}
+                    {p.rating != null && <span className="text-[19px] font-semibold text-gold">{p.rating}</span>}
                     <StatusBadge perfume={p} />
                   </div>
                 </div>
-                <p className="eyebrow mt-5 truncate">{p.brand}</p>
-                <p className="display mt-1 line-clamp-2 min-h-[2.1em] text-[21px]">{p.name}</p>
-                <p className="mt-2 text-[11.5px] text-muted cap-first">
+                <p className="mt-4 truncate text-[15px] text-muted">{p.brand}</p>
+                <p className="mt-0.5 line-clamp-2 min-h-[2.5em] text-[17px] font-semibold leading-snug">{p.name}</p>
+                <p className="mt-2 text-[14px] text-muted cap-first">
                   {[p.concentration, p.families[0]].filter(Boolean).join(' · ') || 'Profilo da completare'}
                 </p>
                 <div className="mt-3 h-[2px] overflow-hidden rounded-full bg-faint/50">
                   {pct != null && <div className={pct < 15 ? 'h-full bg-warn' : 'h-full bg-gold/80'} style={{ width: `${pct}%` }} />}
                 </div>
-                <p className="mt-1.5 text-[10.5px] tracking-wide text-muted tabular-nums">
+                <p className="mt-1.5 text-[13px] text-muted tabular-nums">
                   {pct != null ? `${Math.round(p.mlEstimated ?? 0)} / ${p.bottleMl} ml` : 'Formato da inserire'}
                 </p>
               </Link>
@@ -117,16 +117,16 @@ export default function CollectionPage() {
       <Sheet open={menu} onClose={() => setMenu(false)} title="Aggiungi">
         <div className="space-y-2">
           <Link to="/profumo/nuovo" className="card block p-5">
-            <p className="display text-[22px]">A mano</p>
-            <p className="mt-1 text-[13px] text-muted">Compila tu i dati, con l'aiuto di "Incolla da Fragrantica".</p>
+            <p className="text-[19px] font-semibold">A mano</p>
+            <p className="mt-1 text-[15px] text-muted">Compila tu i dati, con l'aiuto di "Incolla da Fragrantica".</p>
           </Link>
           <Link to="/catalogo" className="card block p-5">
-            <p className="display text-[22px]">Dal catalogo</p>
-            <p className="mt-1 text-[13px] text-muted">Cerca tra oltre 126.000 profumi, note e accordi inclusi.</p>
+            <p className="text-[19px] font-semibold">Dal catalogo</p>
+            <p className="mt-1 text-[15px] text-muted">Cerca tra oltre 126.000 profumi, note e accordi inclusi.</p>
           </Link>
           <button onClick={() => fileRef.current?.click()} className="card block w-full p-5 text-left">
-            <p className="display text-[22px]">Importa da file</p>
-            <p className="mt-1 text-[13px] text-muted">Un file JSON con la tua collezione o un backup dell'app. I profumi già presenti vengono aggiornati.</p>
+            <p className="text-[19px] font-semibold">Importa da file</p>
+            <p className="mt-1 text-[15px] text-muted">Un file JSON con la tua collezione o un backup dell'app. I profumi già presenti vengono aggiornati.</p>
           </button>
         </div>
       </Sheet>

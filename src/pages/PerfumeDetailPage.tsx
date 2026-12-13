@@ -41,23 +41,23 @@ export default function PerfumeDetailPage() {
     <div className="rise">
       <div className="flex items-center justify-between">
         <BackButton />
-        <Link to={`/profumo/${p.id}/modifica`} className="py-2 text-[16px] tracking-wide text-gold">
+        <Link to={`/profumo/${p.id}/modifica`} className="py-2 text-[16px] text-gold">
           Modifica
         </Link>
       </div>
 
       <div className="flex flex-col items-center pb-6 pt-4 text-center">
         <Bottle perfume={p} size={96} />
-        <p className="eyebrow mt-8">{p.brand}</p>
-        <h1 className="display mt-1 text-[42px]">{p.name}</h1>
-        <div className="mt-2 flex items-center gap-2 text-[14px] text-muted">
+        <p className="mt-6 text-[17px] text-muted">{p.brand}</p>
+        <h1 className="display mt-1 text-[30px]">{p.name}</h1>
+        <div className="mt-2 flex items-center gap-2 text-[15px] text-muted">
           {[p.concentration, p.bottleMl ? `${p.bottleMl} ml` : null].filter(Boolean).join(' · ')}
           <StatusBadge perfume={p} />
         </div>
-        {p.character && <p className="display mt-4 text-[21px] italic text-gold-soft">“{p.character}”</p>}
+        {p.character && <p className="mt-3 text-[18px] text-gold">“{p.character}”</p>}
         {p.status === 'in_arrivo' && (
           <div className="mt-4 flex flex-col items-center gap-2">
-            {p.statusNote && <p className="text-[14px] text-sky">{p.statusNote}</p>}
+            {p.statusNote && <p className="text-[15px] text-sky">{p.statusNote}</p>}
             <Button onClick={() => dispatch({ type: 'upsertPerfume', perfume: { ...p, status: 'posseduto' } })}>È arrivato</Button>
           </div>
         )}
@@ -71,8 +71,8 @@ export default function PerfumeDetailPage() {
 
       {(p.profileEstimated || (!p.notes.top.length && !p.notes.heart.length && !p.notes.base.length)) && (
         <Card className="mt-3 border-gold/30">
-          <p className="display text-[22px]">Profilo da confermare</p>
-          <p className="mt-1 text-[14px] text-muted">
+          <p className="text-[19px] font-semibold">Profilo da confermare</p>
+          <p className="mt-1 text-[15px] text-muted">
             {p.profileEstimated ? 'Famiglie, stagioni, longevità e proiezione sono stime iniziali. ' : ''}
             Importa note e famiglie esatte dal catalogo.
           </p>
@@ -104,16 +104,16 @@ export default function PerfumeDetailPage() {
           <>
             <div className="mb-2 flex items-baseline justify-between">
               <span className="text-[15px] text-muted">ml residui stimati</span>
-              <span className="display text-[30px] tabular-nums">
+              <span className="text-[26px] font-semibold tabular-nums">
                 {Math.round((p.mlEstimated ?? 0) * 10) / 10}
-                <span className="text-[14px] text-muted"> / {p.bottleMl} ml</span>
+                <span className="text-[15px] text-muted"> / {p.bottleMl} ml</span>
               </span>
             </div>
             <Bar value={p.mlEstimated ?? 0} max={p.bottleMl ?? 0} color={pct < 15 ? 'bg-warn' : 'bg-gold'} />
-            <p className="mt-2 text-[12px] text-muted">Scalati 0,1 ml per ogni spruzzo registrato nel diario.</p>
+            <p className="mt-2 text-[14px] text-muted">Scalati 0,1 ml per ogni spruzzo registrato nel diario.</p>
           </>
         ) : (
-          <p className="text-[14px] text-muted">Formato e ml residui non ancora inseriti. Tocca Modifica per aggiungerli.</p>
+          <p className="text-[15px] text-muted">Formato e ml residui non ancora inseriti. Tocca Modifica per aggiungerli.</p>
         )}
       </Card>
 
@@ -135,7 +135,7 @@ export default function PerfumeDetailPage() {
       <SectionTitle>Miglior prezzo</SectionTitle>
       <div className="flex flex-wrap gap-2">
         {offerLinks(`${p.brand} ${p.name} ${p.concentration ?? ''}`.trim()).map((l) => (
-          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full border border-line-strong px-4 py-2 text-[13px] tracking-wide text-gold">
+          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full bg-surface-2 px-4 py-2.5 text-[15px] text-gold">
             {l.label} ↗
           </a>
         ))}
@@ -165,7 +165,7 @@ export default function PerfumeDetailPage() {
             Elimina dalla collezione
           </Button>
         )}
-        {confirmDelete && <p className="mt-2 text-center text-[12px] text-muted">Verranno eliminate anche le voci del diario di questo profumo.</p>}
+        {confirmDelete && <p className="mt-2 text-center text-[14px] text-muted">Verranno eliminate anche le voci del diario di questo profumo.</p>}
       </div>
     </div>
   )
@@ -174,8 +174,8 @@ export default function PerfumeDetailPage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card className="p-4 text-center">
-      <p className="display text-[28px] tabular-nums">{value}</p>
-      <p className="text-[12px] text-muted">{label}</p>
+      <p className="text-[22px] font-bold tabular-nums">{value}</p>
+      <p className="text-[14px] text-muted">{label}</p>
     </Card>
   )
 }
@@ -192,17 +192,17 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function NoteRow({ label, notes }: { label: string; notes: string[] }) {
   return (
     <div>
-      <p className="eyebrow mb-3">{label}</p>
+      <p className="mb-2 text-[15px] font-semibold text-muted">{label}</p>
       {notes.length ? (
         <div className="flex flex-wrap gap-2">
           {notes.map((n) => (
-            <span key={n} className="rounded-full border border-line px-3 py-1.5 text-[13.5px] text-text/85 cap-first">
+            <span key={n} className="rounded-full bg-surface-2 px-3.5 py-2 text-[15px] text-text/85 cap-first">
               {n}
             </span>
           ))}
         </div>
       ) : (
-        <p className="text-[14px] text-faint">—</p>
+        <p className="text-[15px] text-faint">—</p>
       )}
     </div>
   )

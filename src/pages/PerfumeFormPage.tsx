@@ -96,11 +96,11 @@ export default function PerfumeFormPage() {
     <div className="rise">
       <div className="flex items-center justify-between">
         <BackButton />
-        <button onClick={save} className="py-2 text-[16px] tracking-wide text-gold">
+        <button onClick={save} className="py-2 text-[16px] text-gold">
           Salva
         </button>
       </div>
-      <h1 className="display pb-2 pt-4 text-[40px]">{existing ? 'Modifica profumo' : 'Nuovo profumo'}</h1>
+      <h1 className="display pb-2 pt-3 text-[30px]">{existing ? 'Modifica profumo' : 'Nuovo profumo'}</h1>
 
       <SectionTitle>Identità</SectionTitle>
       <Card className="space-y-4">
@@ -143,7 +143,7 @@ export default function PerfumeFormPage() {
         </div>
       </Card>
 
-      <SectionTitle right={<button onClick={() => setPasteOpen(true)} className="text-[12.5px] tracking-wide text-gold">Incolla da Fragrantica</button>}>Note</SectionTitle>
+      <SectionTitle right={<button onClick={() => setPasteOpen(true)} className="text-[15px] text-gold">Incolla da Fragrantica</button>}>Note</SectionTitle>
       <Card className="space-y-4">
         {(['top', 'heart', 'base'] as const).map((k) => (
           <div key={k}>
@@ -212,17 +212,17 @@ export default function PerfumeFormPage() {
       </Card>
 
       <Sheet open={pasteOpen} onClose={() => setPasteOpen(false)} title="Incolla da Fragrantica">
-        <p className="mb-3 text-[14px] leading-relaxed text-muted">
+        <p className="mb-3 text-[15px] leading-relaxed text-muted">
           Apri il profumo su Fragrantica, seleziona e copia la descrizione o la piramide olfattiva, poi incollala qui. Il testo viene letto solo sul telefono.
         </p>
-        <textarea className="field min-h-40 text-[14px]" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Es. Le note di testa sono cardamomo; le note di cuore sono lavanda e iris; le note di base sono vaniglia…" />
-        {pasteMsg && <p className="mt-2 text-[13px] text-warn">{pasteMsg}</p>}
+        <textarea className="field min-h-40 text-[15px]" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Es. Le note di testa sono cardamomo; le note di cuore sono lavanda e iris; le note di base sono vaniglia…" />
+        {pasteMsg && <p className="mt-2 text-[15px] text-warn">{pasteMsg}</p>}
         <Button className="mt-4 w-full" onClick={applyPaste}>
           Compila note e famiglie
         </Button>
       </Sheet>
 
-      {error && <p className="mt-4 text-center text-[14px] text-bad">{error}</p>}
+      {error && <p className="mt-4 text-center text-[15px] text-bad">{error}</p>}
       <Button className="mt-6 w-full" onClick={save}>
         Salva profumo
       </Button>

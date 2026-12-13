@@ -129,7 +129,7 @@ function NumField({ label, value, onChange }: { label: string; value: number; on
         value={Number.isFinite(value) ? value : ''}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">{label}</span>
+      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] text-muted">{label}</span>
     </label>
   )
 }

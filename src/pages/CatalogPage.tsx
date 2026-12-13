@@ -59,8 +59,8 @@ export default function CatalogPage() {
     <div className="rise">
       <BackButton />
       <header className="px-1 pb-4 pt-2">
-        <p className="eyebrow mb-2">Oltre 126.000 profumi · ScentRev</p>
-        <h1 className="display text-[44px]">Catalogo</h1>
+        <p className="eyebrow mb-1">Oltre 126.000 profumi · ScentRev</p>
+        <h1 className="display text-[34px]">Catalogo</h1>
       </header>
 
       {showKey || !key ? (
@@ -85,27 +85,27 @@ export default function CatalogPage() {
               {loading ? '…' : 'Cerca'}
             </Button>
           </form>
-          <button onClick={() => setShowKey(true)} className="mt-2 px-1 text-[12px] text-muted">
+          <button onClick={() => setShowKey(true)} className="mt-2 px-1 text-[14px] text-muted">
             Chiave ScentRev impostata · modifica
           </button>
 
-          {error && <p className="mt-4 rounded-2xl bg-bad/10 p-4 text-[14px] text-bad">{error}</p>}
+          {error && <p className="mt-4 rounded-2xl bg-bad/10 p-4 text-[15px] text-bad">{error}</p>}
 
           <div className="mt-4 space-y-2">
             {results?.length === 0 && <Empty title="Nessun risultato" text="Prova con il nome esatto o con il brand." />}
             {results?.map((r) => (
               <Card key={r.id} className="p-4" onClick={() => setOpen(r)}>
-                <p className="eyebrow">{r.brand}</p>
-                <p className="display text-[23px]">{r.name}</p>
-                <p className="mt-1 text-[12px] text-muted">
+                <p className="text-[15px] text-muted">{r.brand}</p>
+                <p className="text-[19px] font-semibold">{r.name}</p>
+                <p className="mt-1 text-[14px] text-muted">
                   {[r.year, r.gender, r.rating ? `★ ${r.rating.toFixed(1)}` : null].filter(Boolean).join(' · ')}
                 </p>
-                {r.raw && <p className="mt-2 line-clamp-4 whitespace-pre-line text-[13px] text-text/75">{r.raw}</p>}
+                {r.raw && <p className="mt-2 line-clamp-4 whitespace-pre-line text-[15px] text-text/75">{r.raw}</p>}
               </Card>
             ))}
           </div>
           {!results && !error && (
-            <p className="mt-6 px-1 text-[14px] text-muted">
+            <p className="mt-6 px-1 text-[15px] text-muted">
               Cerca un profumo per vederne note e accordi, e aggiungerlo alla collezione con un tocco. Il piano gratuito permette 300 ricerche al giorno.
             </p>
           )}
@@ -128,7 +128,7 @@ function KeyCard({ current, onSave }: { current: string; onSave: (k: string) => 
       </p>
       <div>
         <Label>Chiave (inizia con frag_live_)</Label>
-        <input className="field font-mono text-[14px]" value={k} onChange={(e) => setK(e.target.value.trim())} placeholder="frag_live_…" autoCapitalize="off" autoCorrect="off" />
+        <input className="field font-mono text-[15px]" value={k} onChange={(e) => setK(e.target.value.trim())} placeholder="frag_live_…" autoCapitalize="off" autoCorrect="off" />
       </div>
       <div className="flex gap-2">
         <Button
@@ -154,7 +154,7 @@ function KeyCard({ current, onSave }: { current: string; onSave: (k: string) => 
           Salva
         </Button>
       </div>
-      {status && <p className="text-[13px] text-gold">{status}</p>}
+      {status && <p className="text-[15px] text-gold">{status}</p>}
     </Card>
   )
 }
@@ -183,15 +183,15 @@ function CatalogSheet({ item, apiKey, onClose }: { item: CatalogItem; apiKey: st
   return (
     <Sheet open onClose={onClose} title={full.name || 'Profumo'}>
       <p className="-mt-3 mb-4 text-[15px] text-muted">{full.brand}</p>
-      {loading && <p className="text-[14px] text-muted">Carico note e accordi…</p>}
-      {error && <p className="text-[14px] text-bad">{error}</p>}
+      {loading && <p className="text-[15px] text-muted">Carico note e accordi…</p>}
+      {error && <p className="text-[15px] text-bad">{error}</p>}
 
       {full.accords.length > 0 && (
         <div className="mb-5">
           <Label>Accordi principali</Label>
           <div className="space-y-2">
             {full.accords.slice(0, 8).map((a) => (
-              <div key={a.name} className="flex items-center gap-3 text-[14px]">
+              <div key={a.name} className="flex items-center gap-3 text-[15px]">
                 <span className="w-28 shrink-0">{capFirst(a.name)}</span>
                 <Bar value={a.strength ?? maxAccord} max={maxAccord} />
               </div>
@@ -206,7 +206,7 @@ function CatalogSheet({ item, apiKey, onClose }: { item: CatalogItem; apiKey: st
             <Label>{{ top: 'Testa', heart: 'Cuore', base: 'Fondo' }[k]}</Label>
             <div className="flex flex-wrap gap-2">
               {full.notes[k].map((n) => (
-                <span key={n} className="rounded-full border border-line px-3 py-1.5 text-[13.5px] text-text/85">
+                <span key={n} className="rounded-full bg-surface-2 px-3.5 py-2 text-[15px] text-text/85">
                   {capFirst(n)}
                 </span>
               ))}
@@ -216,12 +216,12 @@ function CatalogSheet({ item, apiKey, onClose }: { item: CatalogItem; apiKey: st
       )}
 
       {full.raw && !full.notes.top.length && !full.notes.heart.length && (
-        <p className="mb-4 whitespace-pre-line text-[14px] leading-relaxed text-text/80">{full.raw}</p>
+        <p className="mb-4 whitespace-pre-line text-[15px] leading-relaxed text-text/80">{full.raw}</p>
       )}
 
       <div className="mb-5 flex flex-wrap gap-2">
         {offerLinks(`${full.brand} ${full.name}`).map((l) => (
-          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full border border-line-strong px-3.5 py-1.5 text-[12.5px] tracking-wide text-gold">
+          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className="rounded-full bg-surface-2 px-4 py-2 text-[15px] text-gold">
             {l.label} ↗
           </a>
         ))}

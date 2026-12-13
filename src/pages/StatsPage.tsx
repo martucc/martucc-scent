@@ -71,8 +71,8 @@ export default function StatsPage() {
           {forgotten.map((u) => (
             <Link key={u.perfume.id} to={`/profumo/${u.perfume.id}`} className="card w-36 shrink-0 p-4">
               <Bottle perfume={u.perfume} size={36} />
-              <p className="display mt-3 line-clamp-2 text-[18px]">{u.perfume.name}</p>
-              <p className="mt-1 text-[12px] text-warn">{u.daysSinceLast == null ? 'Mai usato' : `${u.daysSinceLast} giorni fa`}</p>
+              <p className="mt-3 line-clamp-2 text-[16px] font-semibold leading-snug">{u.perfume.name}</p>
+              <p className="mt-1 text-[14px] text-warn">{u.daysSinceLast == null ? 'Mai usato' : `${u.daysSinceLast} giorni fa`}</p>
             </Link>
           ))}
         </div>
@@ -87,8 +87,8 @@ export default function StatsPage() {
             <div key={u.perfume.id} className="flex items-center justify-between py-3 text-[15px]">
               <span className="truncate pr-3">{u.perfume.name}</span>
               <span className="shrink-0 tabular-nums">
-                <span className="display text-[19px]">{euro(u.costPerWear, 2)}</span>
-                <span className="text-[12px] text-muted"> · {u.wears} usi</span>
+                <span className="text-[17px] font-semibold">{euro(u.costPerWear, 2)}</span>
+                <span className="text-[14px] text-muted"> · {u.wears} usi</span>
               </span>
             </div>
           ))}
@@ -103,7 +103,7 @@ export default function StatsPage() {
 
       <SectionTitle>Backup</SectionTitle>
       <Card>
-        <p className="text-[14px] text-muted">I dati restano solo sul telefono. Esporta un file per non perderli se cambi dispositivo.</p>
+        <p className="text-[15px] text-muted">I dati restano solo sul telefono. Esporta un file per non perderli se cambi dispositivo.</p>
         <div className="mt-4 flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={doExport}>
             Esporta
@@ -113,7 +113,7 @@ export default function StatsPage() {
           </Button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
         </div>
-        {msg && <p className="mt-3 text-[13px] text-gold">{msg}</p>}
+        {msg && <p className="mt-3 text-[15px] text-gold">{msg}</p>}
       </Card>
     </div>
   )
@@ -122,8 +122,8 @@ export default function StatsPage() {
 function Kpi({ value, label }: { value: string; label: string }) {
   return (
     <Card className="p-4">
-      <p className="display truncate text-[30px] tabular-nums">{value}</p>
-      <p className="text-[12px] text-muted">{label}</p>
+      <p className="truncate text-[24px] font-bold tabular-nums">{value}</p>
+      <p className="text-[14px] text-muted">{label}</p>
     </Card>
   )
 }
@@ -134,7 +134,7 @@ function Distribution({ items }: { items: { key: string; count: number }[] }) {
   return (
     <Card className="space-y-3">
       {items.map((i) => (
-        <div key={i.key} className="flex items-center gap-3 text-[14px]">
+        <div key={i.key} className="flex items-center gap-3 text-[15px]">
           <span className="w-24 shrink-0 cap-first">{i.key}</span>
           <Bar value={i.count} max={max} />
           <span className="w-6 text-right text-muted tabular-nums">{i.count}</span>

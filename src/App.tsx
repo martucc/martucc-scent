@@ -22,7 +22,7 @@ function TabBar() {
   const { pathname } = useLocation()
   if (pathname.startsWith('/profumo')) return null
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/92 backdrop-blur-xl">
+    <nav className="safe-bottom glass fixed inset-x-0 bottom-0 z-40 border-t border-line">
       <div className="mx-auto flex max-w-lg justify-between px-3 pt-2">
         {TABS.map((t) => (
           <NavLink
@@ -30,18 +30,13 @@ function TabBar() {
             to={t.to}
             end={t.to === '/'}
             className={({ isActive }) =>
-              cx('flex flex-1 flex-col items-center gap-1 pb-1 text-[10px] tracking-[0.08em] transition-colors', isActive ? 'text-gold' : 'text-muted')
+              cx('flex flex-1 flex-col items-center gap-1 pb-1.5 text-[11px] font-medium transition-colors', isActive ? 'text-gold' : 'text-[#98989f]')
             }
           >
-            {({ isActive }) => (
-              <>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-                  <path d={t.icon} />
-                </svg>
-                <span>{t.label}</span>
-                <span className={cx('h-[3px] w-[3px] rounded-full', isActive ? 'bg-gold' : 'bg-transparent')} />
-              </>
-            )}
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d={t.icon} />
+            </svg>
+            <span>{t.label}</span>
           </NavLink>
         ))}
       </div>
@@ -51,7 +46,7 @@ function TabBar() {
 
 function Shell() {
   const { ready } = useStore()
-  if (!ready) return <div className="display grid h-screen place-items-center text-[28px] text-muted">Martucc Scent</div>
+  if (!ready) return <div className="grid h-screen place-items-center text-[22px] font-semibold text-muted">Martucc Scent</div>
   return (
     <>
       <main className="safe-top mx-auto max-w-lg px-5 pb-32">

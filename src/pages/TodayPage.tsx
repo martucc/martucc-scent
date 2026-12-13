@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { DayContext, Weather } from '../domain/types'
-import { COLORS, INTENSITIES, OCCASIONS, SETTINGS, STYLES } from '../domain/labels'
+import { COLORS, INTENSITIES, OCCASION_ICON, OCCASIONS, SETTINGS, STYLES } from '../domain/labels'
 import { recommend, type Recommendation } from '../domain/recommend'
 import { fetchWeather, LUGO, weatherLabel } from '../services/weather'
 import { useStore } from '../state/store'
@@ -71,57 +71,50 @@ export default function TodayPage() {
 
   return (
     <div className="rise">
-      <header className="px-1 pb-8 pt-4">
-        <p className="eyebrow mb-3">{dateLabel}</p>
-        <h1 className="display text-[46px]">
-          {greeting()},<br />
-          <em className="text-gold">Martucc</em>
-        </h1>
+      <header className="px-1 pb-5 pt-3">
+        <p className="eyebrow cap-first">{dateLabel}</p>
+        <h1 className="display text-[34px]">{greeting()}, Martucc</h1>
       </header>
 
       {/* Meteo */}
-      <section className="px-1">
-        <div className="flex items-end justify-between">
+      <div className="card p-5">
+        <div className="flex items-start justify-between">
           <div>
-            <p className="eyebrow">{LUGO.name}</p>
-            <p className="display mt-1 text-[72px] leading-none tabular-nums">{Math.round(weather.tempC)}°</p>
+            <p className="text-[17px] font-semibold">{LUGO.name}</p>
+            <p className="mt-1 text-[64px] font-light leading-none tracking-tighter tabular-nums">{Math.round(weather.tempC)}°</p>
+            <p className="mt-2 text-[17px] text-muted">{weatherLabel(weather.code) || (data.lastWeather ? 'Inserito a mano' : 'Meteo da inserire')}</p>
           </div>
-          <div className="pb-2 text-right text-[13px] leading-6 text-muted">
-            <p className="text-text/85">{weatherLabel(weather.code) || (data.lastWeather ? 'Inserito a mano' : 'Meteo da inserire')}</p>
-            <p>Umidità {weather.humidity}%</p>
-            <p>Vento {weather.windKmh} km/h</p>
+          <div className="flex flex-col items-end gap-2 pt-1">
+            <span className="rounded-full bg-surface-2 px-3 py-1.5 text-[15px]">💧 {weather.humidity}%</span>
+            <span className="rounded-full bg-surface-2 px-3 py-1.5 text-[15px]">💨 {weather.windKmh} km/h</span>
           </div>
         </div>
-        <div className="mt-3 flex items-center justify-between text-[12px]">
-          <span className="text-muted">
+        <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5">
+          <span className="text-[15px] text-muted">
             {weather.source === 'online' && 'Aggiornato alle ' + new Date(weather.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
             {weather.source === 'cache' && 'Ultimo dato salvato'}
-            {weather.source === 'manuale' && 'Inserimento manuale'}
+            {weather.source === 'manuale' && 'Inserito a mano'}
           </span>
-          <span className="flex gap-5 tracking-wide text-gold">
+          <span className="flex gap-5 text-[16px] font-semibold text-gold">
             <button onClick={() => setEditWeather(true)}>Modifica</button>
             <button onClick={refresh} disabled={loading}>
               {loading ? 'Aggiorno…' : 'Aggiorna'}
             </button>
           </span>
         </div>
-        {weatherError && <p className="mt-2 text-[12px] text-warn">{weatherError}</p>}
-      </section>
-
-      <div className="hairline my-7" />
+        {weatherError && <p className="mt-2 text-[15px] text-warn">{weatherError}</p>}
+      </div>
 
       {/* Contesto */}
-      <button onClick={() => setCtxOpen(true)} className="card flex w-full items-center justify-between p-5 text-left active:scale-[0.99] transition-transform">
-        <div>
-          <p className="eyebrow mb-2">La tua giornata</p>
-          <p className="display text-[24px] leading-tight">
-            {capFirst(prefs.occasion)}
-          </p>
-          <p className="mt-1 text-[13px] text-muted">
-            Ambiente {prefs.setting} · {prefs.outfit.style}, colori {prefs.outfit.colors} · intensità {prefs.intensity}
+      <button onClick={() => setCtxOpen(true)} className="card mt-3 flex w-full items-center gap-4 p-5 text-left transition-transform active:scale-[0.99]">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15 text-[22px]">{OCCASION_ICON[prefs.occasion]}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[19px] font-semibold">{capFirst(prefs.occasion)}</p>
+          <p className="mt-0.5 text-[15px] leading-snug text-muted">
+            {capFirst(prefs.setting)} · {prefs.outfit.style}, colori {prefs.outfit.colors} · intensità {prefs.intensity}
           </p>
         </div>
-        <span className="text-[22px] text-gold">›</span>
+        <span className="text-[24px] text-faint">›</span>
       </button>
 
       {/* Consigli */}
@@ -139,16 +132,18 @@ export default function TodayPage() {
       ) : (
         <>
           <HeroCard rec={hero} onWear={() => setWearing(hero)} />
-          <div className="mt-3 space-y-3">
-            {alts.map((r, i) => (
-              <AltCard key={r.perfume.id} rec={r} rank={i + 2} onWear={() => setWearing(r)} />
-            ))}
-          </div>
+          {alts.length > 0 && (
+            <div className="card mt-3 px-5">
+              {alts.map((r, i) => (
+                <AltRow key={r.perfume.id} rec={r} rank={i + 2} last={i === alts.length - 1} onWear={() => setWearing(r)} />
+              ))}
+            </div>
+          )}
         </>
       )}
 
       {result.excluded.length > 0 && (
-        <p className="mt-6 px-1 text-[12px] leading-relaxed text-muted">
+        <p className="mt-5 px-1 text-[15px] leading-relaxed text-muted">
           Esclusi dai consigli: {result.excluded.map((e) => `${e.perfume.name} (${e.reason})`).join(', ')}.
         </p>
       )}
@@ -157,7 +152,7 @@ export default function TodayPage() {
         <div className="space-y-6">
           <div>
             <Label>Occasione</Label>
-            <Chips options={OCCASIONS} value={prefs.occasion} onChange={(v) => setPrefs({ occasion: v })}  />
+            <Chips options={OCCASIONS} value={prefs.occasion} onChange={(v) => setPrefs({ occasion: v })} render={(o) => `${OCCASION_ICON[o]} ${capFirst(o)}`} />
           </div>
           <div>
             <Label>Ambiente</Label>
@@ -176,7 +171,7 @@ export default function TodayPage() {
             <Segmented options={INTENSITIES} value={prefs.intensity} onChange={(v) => setPrefs({ intensity: v })} />
           </div>
           <Button className="w-full" onClick={() => setCtxOpen(false)}>
-            Mostra i consigli
+            Fatto
           </Button>
         </div>
       </Sheet>
@@ -204,15 +199,15 @@ export default function TodayPage() {
   )
 }
 
-function SprayDots({ n }: { n: number }) {
+function SprayPill({ n }: { n: number }) {
   return (
-    <span className="flex items-center gap-2">
+    <span className="inline-flex items-center gap-2.5 rounded-full bg-gold/15 px-3.5 py-2">
       <span className="flex gap-1">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={cx('h-1.5 w-1.5 rounded-full', i < n ? 'bg-gold' : 'bg-faint/60')} />
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} className="h-2 w-2 rounded-full bg-gold" />
         ))}
       </span>
-      <span className="text-[13px] text-text/85">
+      <span className="text-[16px] font-semibold text-gold">
         {n} {n === 1 ? 'spruzzo' : 'spruzzi'}
       </span>
     </span>
@@ -221,19 +216,21 @@ function SprayDots({ n }: { n: number }) {
 
 function Factors({ rec }: { rec: Recommendation }) {
   return (
-    <div className="mt-5 space-y-3 border-t border-line pt-5">
-      <p className="text-[12px] text-muted">Base 30 punti, poi:</p>
+    <div className="mt-5 space-y-3.5 rounded-2xl bg-surface-2 p-4">
+      <p className="text-[15px] text-muted">Punteggio: base 30, poi</p>
       {rec.factors.map((f) => (
-        <div key={f.key} className="flex gap-3 text-[13px] leading-snug">
-          <span className={cx('w-11 shrink-0 text-right tabular-nums', f.points > 0 ? 'text-good' : f.points < 0 ? 'text-bad' : 'text-muted')}>
+        <div key={f.key} className="flex gap-3 text-[15px] leading-snug">
+          <span className={cx('w-12 shrink-0 text-right font-semibold tabular-nums', f.points > 0 ? 'text-good' : f.points < 0 ? 'text-bad' : 'text-muted')}>
             {f.points > 0 ? '+' : ''}
             {f.points}
           </span>
-          <span className="w-20 shrink-0 text-text/85">{f.label}</span>
-          <span className="text-muted">{f.detail}</span>
+          <div>
+            <p className="font-semibold">{f.label}</p>
+            <p className="text-muted">{f.detail}</p>
+          </div>
         </div>
       ))}
-      <p className="pt-1 text-[12px] text-muted">Spruzzi: {rec.spraysReason}</p>
+      <p className="pt-1 text-[15px] text-muted">Spruzzi: {rec.spraysReason}</p>
     </div>
   )
 }
@@ -242,68 +239,66 @@ function HeroCard({ rec, onWear }: { rec: Recommendation; onWear: () => void }) 
   const [open, setOpen] = useState(false)
   const p = rec.perfume
   return (
-    <div className="card relative overflow-hidden p-6">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold/10 blur-3xl" />
-      <div className="flex items-start justify-between">
-        <p className="eyebrow text-gold">N° 1 · Il profumo di oggi</p>
-        <ScoreRing score={rec.score} size={44} />
+    <div className="card p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[15px] font-semibold text-gold">Il consiglio di oggi</p>
+        <ScoreRing score={rec.score} size={48} />
       </div>
-      <Link to={`/profumo/${p.id}`} className="mt-4 flex items-end gap-5">
-        <Bottle perfume={p} size={66} />
-        <div className="min-w-0 pb-1">
-          <p className="eyebrow mb-1.5">{p.brand}</p>
-          <p className="display text-[34px]">{p.name}</p>
+      <Link to={`/profumo/${p.id}`} className="mt-3 flex items-center gap-4">
+        <Bottle perfume={p} size={68} />
+        <div className="min-w-0">
+          <p className="text-[15px] text-muted">{p.brand}</p>
+          <p className="text-[26px] font-bold leading-tight tracking-tight">{p.name}</p>
         </div>
       </Link>
-      <p className="display mt-6 text-[20px] italic leading-snug text-text/90">{rec.motivation}</p>
-      <div className="mt-5">
-        <SprayDots n={rec.sprays} />
+      <div className="mt-4">
+        <SprayPill n={rec.sprays} />
       </div>
+      <p className="mt-4 text-[17px] leading-relaxed text-text/90">{rec.motivation}</p>
       {open && <Factors rec={rec} />}
-      <div className="mt-6 flex gap-2">
+      <div className="mt-5 flex gap-3">
         <Button className="flex-1" onClick={onWear}>
           Lo indosso
         </Button>
         <Button variant="secondary" className="flex-1" onClick={() => setOpen(!open)}>
-          {open ? 'Chiudi' : 'Perché'}
+          {open ? 'Chiudi' : 'Perché?'}
         </Button>
       </div>
     </div>
   )
 }
 
-function AltCard({ rec, rank, onWear }: { rec: Recommendation; rank: number; onWear: () => void }) {
+function AltRow({ rec, rank, last, onWear }: { rec: Recommendation; rank: number; last: boolean; onWear: () => void }) {
   const [open, setOpen] = useState(false)
   const p = rec.perfume
   return (
-    <div className="card p-5">
-      <div className="flex items-center gap-4" onClick={() => setOpen(!open)}>
-        <span className="display w-7 text-[22px] text-muted">{rank}</span>
-        <Bottle perfume={p} size={34} />
+    <div className={cx('py-4', !last && 'border-b border-line')}>
+      <div className="flex cursor-pointer items-center gap-3.5" onClick={() => setOpen(!open)}>
+        <Bottle perfume={p} size={46} />
         <div className="min-w-0 flex-1">
-          <p className="eyebrow mb-1">{p.brand}</p>
-          <p className="display truncate text-[23px]">{p.name}</p>
+          <p className="text-[15px] text-muted">
+            {rank}° · {p.brand}
+          </p>
+          <p className="truncate text-[18px] font-semibold">{p.name}</p>
         </div>
-        <ScoreRing score={rec.score} size={38} />
+        <ScoreRing score={rec.score} size={40} />
       </div>
       {open && (
-        <>
-          <p className="display mt-4 text-[17px] italic leading-snug text-text/85">{rec.motivation}</p>
-          <div className="mt-4">
-            <SprayDots n={rec.sprays} />
-          </div>
+        <div className="mt-4">
+          <SprayPill n={rec.sprays} />
+          <p className="mt-3 text-[16px] leading-relaxed text-text/90">{rec.motivation}</p>
           <Factors rec={rec} />
-          <div className="mt-5 flex gap-2">
-            <Button className="flex-1 py-2.5" onClick={onWear}>
+          <div className="mt-4 flex gap-3">
+            <Button className="flex-1 py-3" onClick={onWear}>
               Lo indosso
             </Button>
             <Link to={`/profumo/${p.id}`} className="flex-1">
-              <Button variant="secondary" className="w-full py-2.5">
+              <Button variant="secondary" className="w-full py-3">
                 Scheda
               </Button>
             </Link>
           </div>
-        </>
+        </div>
       )}
     </div>
   )
@@ -319,7 +314,7 @@ function WeatherForm({ onClose, weather, onSave }: { onClose: () => void; weathe
   const [w, setW] = useState(String(weather.windKmh))
   return (
     <Sheet open onClose={onClose} title="Meteo manuale">
-      <p className="mb-4 text-[14px] text-muted">Utile offline o se il meteo di {LUGO.name} non rispecchia dove sarai.</p>
+      <p className="mb-4 text-[15px] text-muted">Utile offline o se il meteo di {LUGO.name} non rispecchia dove sarai.</p>
       <div className="grid grid-cols-3 gap-3">
         <div>
           <Label>Temperatura °C</Label>

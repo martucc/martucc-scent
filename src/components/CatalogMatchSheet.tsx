@@ -57,22 +57,22 @@ export function CatalogMatchSheet({ perfume, onClose }: { perfume: Perfume; onCl
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-[14px] text-muted">
+          <p className="text-[15px] text-muted">
             Ricerca: <span className="text-text">{query}</span>
           </p>
-          {perfume.matchWarning && <p className="rounded-2xl bg-warn/10 p-3 text-[13px] text-warn">{perfume.matchWarning}</p>}
-          {error && <p className="text-[14px] text-bad">{error}</p>}
-          {!results && !error && <p className="text-[14px] text-muted">Cerco…</p>}
-          {results?.length === 0 && <p className="text-[14px] text-muted">Nessun risultato nel catalogo.</p>}
+          {perfume.matchWarning && <p className="rounded-2xl bg-warn/10 p-3 text-[15px] text-warn">{perfume.matchWarning}</p>}
+          {error && <p className="text-[15px] text-bad">{error}</p>}
+          {!results && !error && <p className="text-[15px] text-muted">Cerco…</p>}
+          {results?.length === 0 && <p className="text-[15px] text-muted">Nessun risultato nel catalogo.</p>}
           {results?.map((r) => (
             <Card key={r.id} className="p-4" onClick={() => choose(r)}>
-              <p className="text-[12px] text-muted">{r.brand}</p>
+              <p className="text-[14px] text-muted">{r.brand}</p>
               <p className="text-[16px] font-semibold">{r.name}</p>
-              <p className="text-[12px] text-muted">{[r.year, r.gender].filter(Boolean).join(' · ')}</p>
-              {busy === r.id && <p className="mt-1 text-[12px] text-gold">Importo note e famiglie…</p>}
+              <p className="text-[14px] text-muted">{[r.year, r.gender].filter(Boolean).join(' · ')}</p>
+              {busy === r.id && <p className="mt-1 text-[14px] text-gold">Importo note e famiglie…</p>}
             </Card>
           ))}
-          <p className="pt-1 text-[12px] text-muted">Scegli la variante esatta: verranno importate note e famiglie. Formato, prezzo e voto restano i tuoi.</p>
+          <p className="pt-1 text-[14px] text-muted">Scegli la variante esatta: verranno importate note e famiglie. Formato, prezzo e voto restano i tuoi.</p>
         </div>
       )}
     </Sheet>
