@@ -25,6 +25,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
+      - name: Chiave di firma fissa (dal secret DEBUG_KEYSTORE_B64)
+        # Sempre la stessa chiave: così ogni nuovo APK si installa sopra il precedente.
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          else
+            echo "::warning::Secret DEBUG_KEYSTORE_B64 mancante: l'APK avrà una firma diversa a ogni build"
+          fi
       - name: Build APK debug
         working-directory: android
         run: ./gradlew assembleDebug
