@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Level, Perfume } from '../domain/types'
 
@@ -205,7 +205,37 @@ export function ScoreRing({ score, size = 52 }: { score: number; size?: number }
 }
 
 /** Tessera in vetro con le iniziali nel colore d'accento, stile icona Apple. */
-export function Bottle({ perfume, size = 64 }: { perfume: Perfume; size?: number }) {
+/** Tessera del profumo: foto se presente, altrimenti iniziali. `fill` occupa tutto il contenitore (quadrato). */
+export function Bottle({ perfume, size = 64, round, fill }: { perfume: Perfume; size?: number; round?: number; fill?: boolean }) {
+  const [broken, setBroken] = useState(false)
+  const radius = round ?? size * 0.28
+  const box = fill ? '100%' : size
+  const dim = perfume.status !== 'posseduto' && 'opacity-50'
+  if (perfume.image && !broken) {
+    // Foto propria (data URL) a tutto riquadro; immagine del catalogo (di solito su fondo bianco) contenuta su tessera chiara.
+    const own = perfume.image.startsWith('data:')
+    return (
+      <div
+        className={cx('shrink-0 overflow-hidden', dim)}
+        style={{
+          width: box,
+          height: box,
+          borderRadius: radius,
+          background: own ? '#1c1c1e' : 'linear-gradient(160deg, #ffffff, #e9e9ee)',
+          boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 24px -12px rgb(0 0 0 / 0.9)',
+        }}
+      >
+        <img
+          src={perfume.image}
+          alt=""
+          loading="lazy"
+          onError={() => setBroken(true)}
+          className={own ? 'h-full w-full object-cover' : 'h-full w-full object-contain'}
+          style={own ? undefined : { padding: fill ? '8%' : size * 0.08 }}
+        />
+      </div>
+    )
+  }
   const initials = perfume.name
     .split(/\s+/)
     .filter((w) => /^[A-Za-zÀ-ÿ0-9]/.test(w) && !/^(le|la|l'|de|di|the|by)$/i.test(w))
@@ -215,17 +245,17 @@ export function Bottle({ perfume, size = 64 }: { perfume: Perfume; size?: number
     .toUpperCase()
   return (
     <div
-      className={cx('grid shrink-0 place-items-center text-gold', perfume.status !== 'posseduto' && 'opacity-50')}
+      className={cx('grid shrink-0 place-items-center text-gold', dim)}
       style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        background: 'linear-gradient(150deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 60%), #1c1c1e',
+        width: box,
+        height: box,
+        borderRadius: radius,
+        background: 'radial-gradient(120% 90% at 30% 0%, color-mix(in srgb, var(--color-gold) 28%, transparent), transparent 60%), linear-gradient(150deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.03) 60%), #1c1c1e',
         border: '1px solid rgb(255 255 255 / 0.12)',
         boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 18px -10px rgb(0 0 0 / 0.8)',
       }}
     >
-      <span className="font-semibold tracking-tight" style={{ fontSize: size * 0.34 }}>
+      <span className="font-semibold tracking-tight" style={{ fontSize: fill ? 44 : size * 0.34 }}>
         {initials || '•'}
       </span>
     </div>

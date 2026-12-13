@@ -22,6 +22,13 @@ export interface CatalogItem {
   rating?: number
   notes: { top: string[]; heart: string[]; base: string[] }
   accords: { name: string; strength?: number }[]
+  /** Metriche community normalizzate 0-1, se il servizio le fornisce. */
+  longevity?: number
+  sillage?: number
+  /** Stagioni con punteggio 0-1 (chiavi in inglese o italiano). */
+  seasonality?: Record<string, number>
+  /** URL dell'immagine del flacone, se il servizio la fornisce. */
+  image?: string
   /** Testo libero del servizio, mostrato se i campi strutturati mancano. */
   raw?: string
 }
@@ -197,7 +204,37 @@ export function normalizeItem(o: Obj): CatalogItem {
       base: strList(pick(o, 'notes_base', 'base_notes') ?? pick(p, 'base', 'base_notes')),
     },
     accords,
+    longevity: metric(pick(o, 'longevity', 'performance.longevity', 'wear.longevity')),
+    sillage: metric(pick(o, 'sillage', 'projection', 'performance.sillage', 'performance.projection', 'wear.sillage')),
+    seasonality: seasons(pick(o, 'seasonality', 'seasons', 'performance.seasonality', 'wear.seasonality')),
+    image: imageUrl(pick(o, 'image_url', 'image', 'imageUrl', 'thumbnail', 'thumbnail_url', 'picture', 'photo', 'bottle_image', 'images', 'media.image')),
   }
+}
+
+/** Primo URL https plausibile tra stringa, lista o oggetto { url }. */
+function imageUrl(v: unknown): string | undefined {
+  if (Array.isArray(v)) return v.map(imageUrl).find(Boolean)
+  if (isObj(v)) return imageUrl(pick(v, 'url', 'src', 'large', 'medium', 'small', 'href'))
+  return typeof v === 'string' && /^https:\/\//i.test(v.trim()) ? v.trim() : undefined
+}
+
+/** Metrica 0-1: numero diretto o oggetto { score }. Valori 0-5 o 0-10 vengono riportati a 0-1. */
+function metric(v: unknown): number | undefined {
+  const n = typeof v === 'number' ? v : isObj(v) ? Number(pick(v, 'score', 'value')) : NaN
+  if (!Number.isFinite(n)) return undefined
+  if (n > 1 && n <= 5) return n / 5
+  if (n > 5 && n <= 10) return n / 10
+  return n >= 0 && n <= 1 ? n : undefined
+}
+
+function seasons(v: unknown): Record<string, number> | undefined {
+  if (!isObj(v)) return undefined
+  const out: Record<string, number> = {}
+  for (const [k, raw] of Object.entries(v)) {
+    const m = metric(raw)
+    if (m != null) out[k.toLowerCase()] = m
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 // ---------- API usate dall'app ----------

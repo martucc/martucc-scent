@@ -68,6 +68,10 @@ export interface Perfume {
   status: PerfumeStatus
   /** Testo libero, es. "consegna Sabina". */
   statusNote?: string
+  /** Foto: data URL scattata/scelta dal telefono oppure URL dell'immagine del catalogo. */
+  image?: string
+  /** Id della voce del catalogo abbinata, se presente. */
+  catalogId?: string
   /** Ricerca per abbinare il profumo al catalogo (brand + nome esatto + concentrazione). */
   catalogQuery?: string
   /** Varianti simili da non confondere nell'abbinamento. */

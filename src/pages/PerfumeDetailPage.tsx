@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { photoToDataUrl } from '../lib/photo'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../state/store'
 import { usageByPerfume } from '../domain/stats'
 import { offerLinks } from '../domain/insights'
 import { STATUS_LABEL } from '../domain/labels'
 import { formatDay, todayISO } from '../lib/dates'
-import { Bar, Bottle, Button, Card, Meter, SectionTitle, StatusBadge, euro } from '../components/ui'
+import { Bar, Bottle, Button, Card, Meter, SectionTitle, Sheet, StatusBadge, euro } from '../components/ui'
 import { CatalogMatchSheet } from '../components/CatalogMatchSheet'
 
 export function BackButton({ to }: { to?: string }) {
@@ -23,6 +24,9 @@ export default function PerfumeDetailPage() {
   const nav = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [matching, setMatching] = useState(false)
+  const [photoMenu, setPhotoMenu] = useState(false)
+  const [photoErr, setPhotoErr] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const p = data.perfumes.find((x) => x.id === id)
 
   if (!p) {
@@ -47,8 +51,37 @@ export default function PerfumeDetailPage() {
       </div>
 
       <div className="flex flex-col items-center pb-6 pt-4 text-center">
-        <Bottle perfume={p} size={96} />
-        <p className="mt-6 text-[17px] text-muted">{p.brand}</p>
+        <button onClick={() => setPhotoMenu(true)} className="relative transition-transform active:scale-[0.98]" aria-label="Foto">
+          <div className="pointer-events-none absolute -inset-10 rounded-full bg-gold/20 blur-3xl" />
+          <div className="relative">
+            <Bottle perfume={p} size={200} round={44} />
+          </div>
+          <span className="liquid-glass absolute -bottom-2 -right-2 grid h-11 w-11 place-items-center rounded-full">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </span>
+        </button>
+        {photoErr && <p className="mt-3 text-[14px] text-bad">{photoErr}</p>}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            try {
+              dispatch({ type: 'upsertPerfume', perfume: { ...p, image: await photoToDataUrl(f) } })
+              setPhotoErr(null)
+            } catch (err) {
+              setPhotoErr((err as Error).message)
+            }
+          }}
+        />
+        <p className="mt-7 text-[17px] text-muted">{p.brand}</p>
         <h1 className="display mt-1 text-[30px]">{p.name}</h1>
         <div className="mt-2 flex items-center gap-2 text-[15px] text-muted">
           {[p.concentration, p.bottleMl ? `${p.bottleMl} ml` : null].filter(Boolean).join(' · ')}
@@ -141,6 +174,34 @@ export default function PerfumeDetailPage() {
         ))}
       </div>
 
+      {photoMenu && (
+        <Sheet open title="Foto" onClose={() => setPhotoMenu(false)}>
+          <div className="space-y-3">
+            <Button
+              className="w-full"
+              onClick={() => {
+                setPhotoMenu(false)
+                fileRef.current?.click()
+              }}
+            >
+              Scatta o scegli una foto
+            </Button>
+            {p.image && (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  dispatch({ type: 'upsertPerfume', perfume: { ...p, image: undefined } })
+                  setPhotoMenu(false)
+                }}
+              >
+                Rimuovi foto
+              </Button>
+            )}
+            <p className="text-center text-[14px] text-muted">La foto resta solo sul telefono. Se il profumo è abbinato al catalogo, la foto del flacone arriva da lì.</p>
+          </div>
+        </Sheet>
+      )}
       {matching && <CatalogMatchSheet perfume={p} onClose={() => setMatching(false)} />}
 
       <div className="mt-10">

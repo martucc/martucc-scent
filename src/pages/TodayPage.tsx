@@ -245,7 +245,7 @@ function HeroCard({ rec, onWear }: { rec: Recommendation; onWear: () => void }) 
         <ScoreRing score={rec.score} size={48} />
       </div>
       <Link to={`/profumo/${p.id}`} className="mt-3 flex items-center gap-4">
-        <Bottle perfume={p} size={68} />
+        <Bottle perfume={p} size={96} round={26} />
         <div className="min-w-0">
           <p className="text-[15px] text-muted">{p.brand}</p>
           <p className="text-[26px] font-bold leading-tight tracking-tight">{p.name}</p>

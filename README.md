@@ -116,3 +116,9 @@ Nella prima versione sono link di ricerca (idealo, Notino, Google Shopping) dal 
 ## Da completare
 
 - Funzioni successive (fuori MVP): Layering Lab, Wishlist con storico prezzi, Anti-doppione, AI, integrazione PRISMA.
+
+## Import automatico dal catalogo, foto e analisi (v0.5)
+
+- **Import → catalogo**: dopo l'import (o con “Completa dal catalogo” in Collezione) l'app cerca ogni profumo su ScentRev e, se trova la variante esatta (stesso brand, tutte le parole del nome, nessuna variante tipo Elixir/Intense in più), copia note, famiglie, stagioni, durata, scia e foto del flacone. Se il risultato è ambiguo lo segnala come “da controllare”. Due chiamate per profumo. Logica in `src/domain/catalogMatch.ts`, flusso in `src/services/enrich.ts`.
+- **Foto**: dalla scheda del profumo si scatta o sceglie una foto (ritagliata quadrata, JPEG ~640 px, salvata in locale) oppure si usa l'immagine del catalogo. `src/lib/photo.ts`, componente `Bottle`.
+- **Analisi** (tab ex Statistiche): firma della collezione, anima olfattiva (ciambella), profilo (radar), stagioni, note ricorrenti, mappa durata × scia, calendario utilizzi, spesa. Calcoli in `src/domain/analysis.ts`, grafici SVG in `src/components/charts.tsx`.

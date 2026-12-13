@@ -16,7 +16,7 @@ const TABS = [
   { to: '/collezione', label: 'Collezione', icon: 'M9 3h6v3H9zM6 8h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z' },
   { to: '/scopri', label: 'Scopri', icon: 'M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z' },
   { to: '/diario', label: 'Diario', icon: 'M6 3h10a2 2 0 0 1 2 2v16l-4-2-4 2-4-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6' },
-  { to: '/statistiche', label: 'Statistiche', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { to: '/statistiche', label: 'Analisi', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
 ]
 
 function TabBar() {

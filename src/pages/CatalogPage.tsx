@@ -20,6 +20,7 @@ export function catalogToDraft(item: CatalogItem): Partial<Perfume> {
     name: item.name,
     notes: item.notes,
     families: families.slice(0, 3),
+    ...(item.image ? { image: item.image } : {}),
   }
 }
 

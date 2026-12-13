@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useStore } from '../state/store'
 import { isReal } from '../domain/stats'
 import { importCollection } from '../domain/importCollection'
+import { needsCatalog } from '../services/enrich'
+import { EnrichSheet } from '../components/EnrichSheet'
 import { Bottle, Button, Chips, Empty, PageHeader, PlusButton, Sheet, StatusBadge } from '../components/ui'
 
 const FILTERS = ['tutti', 'posseduti', 'in arrivo', 'archivio'] as const
@@ -14,6 +16,8 @@ export default function CollectionPage() {
   const [q, setQ] = useState('')
   const [menu, setMenu] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [enrich, setEnrich] = useState(false)
+  const pending = data.perfumes.filter(needsCatalog).length
   const fileRef = useRef<HTMLInputElement>(null)
 
   const all = data.perfumes.filter(isReal)
@@ -40,6 +44,8 @@ export default function CollectionPage() {
       setMsg(
         `Importati ${r.added} profumi${r.updated ? `, aggiornati ${r.updated}` : ''}${r.logsAdded ? `, ${r.logsAdded} voci di diario` : ''}.`,
       )
+      // subito dopo l'import, note e famiglie arrivano dal catalogo
+      setTimeout(() => setEnrich(true), 50)
     } catch (e) {
       setMsg((e as Error).message)
     }
@@ -54,6 +60,17 @@ export default function CollectionPage() {
         <p className="card mb-4 p-4 text-[15px] text-gold-soft" onClick={() => setMsg(null)}>
           {msg}
         </p>
+      )}
+
+      {pending > 0 && all.length > 0 && (
+        <button onClick={() => setEnrich(true)} className="card mb-4 flex w-full items-center gap-4 p-4 text-left">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-[20px] text-gold">✦</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[17px] font-semibold">Completa dal catalogo</p>
+            <p className="text-[15px] text-muted">{pending === 1 ? '1 profumo senza note confermate' : `${pending} profumi senza note confermate`}</p>
+          </div>
+          <span className="text-[22px] text-faint">›</span>
+        </button>
       )}
 
       {all.length > 0 && (
@@ -87,15 +104,18 @@ export default function CollectionPage() {
           {list.map((p) => {
             const pct = p.bottleMl && p.mlEstimated != null ? Math.min(100, (p.mlEstimated / p.bottleMl) * 100) : null
             return (
-              <Link key={p.id} to={`/profumo/${p.id}`} className="card flex flex-col p-4 transition-transform active:scale-[0.98]">
-                <div className="flex items-start justify-between">
-                  <Bottle perfume={p} size={40} />
-                  <div className="flex flex-col items-end gap-1.5">
-                    {p.rating != null && <span className="text-[19px] font-semibold text-gold">{p.rating}</span>}
+              <Link key={p.id} to={`/profumo/${p.id}`} className="card flex flex-col p-2.5 pb-4 transition-transform active:scale-[0.98]">
+                <div className="relative aspect-square">
+                  <Bottle perfume={p} fill round={18} />
+                  <div className="absolute right-2 top-2 flex flex-col items-end gap-1.5">
+                    {p.rating != null && (
+                      <span className="liquid-glass grid h-9 min-w-9 place-items-center rounded-full px-2 text-[16px] font-bold">{p.rating}</span>
+                    )}
                     <StatusBadge perfume={p} />
                   </div>
                 </div>
-                <p className="mt-4 truncate text-[15px] text-muted">{p.brand}</p>
+                <div className="px-1.5">
+                <p className="mt-3 truncate text-[14px] text-muted">{p.brand}</p>
                 <p className="mt-0.5 line-clamp-2 min-h-[2.5em] text-[17px] font-semibold leading-snug">{p.name}</p>
                 <p className="mt-2 text-[14px] text-muted cap-first">
                   {[p.concentration, p.families[0]].filter(Boolean).join(' · ') || 'Profilo da completare'}
@@ -106,6 +126,7 @@ export default function CollectionPage() {
                 <p className="mt-1.5 text-[13px] text-muted tabular-nums">
                   {pct != null ? `${Math.round(p.mlEstimated ?? 0)} / ${p.bottleMl} ml` : 'Formato da inserire'}
                 </p>
+                </div>
               </Link>
             )
           })}
@@ -113,6 +134,8 @@ export default function CollectionPage() {
       )}
 
       <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+
+      {enrich && <EnrichSheet onClose={() => setEnrich(false)} />}
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Aggiungi">
         <div className="space-y-2">
