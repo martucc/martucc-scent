@@ -95,7 +95,7 @@ Collezione → + → Importa da file. Accetta un backup dell'app, un file collez
 
 ## Grafica
 
-Stile app Apple in modalità scura: nero puro, card grigio scuro molto arrotondate, testo bianco ad alto contrasto, un solo accento champagne, Inter con dimensioni generose (testo base 17 px). Token in `src/index.css`, componenti in `src/components/ui.tsx`. Icona in `android/app/src/main/res/mipmap-*`.
+Stile app Apple in modalità scura: nero puro, card grigio scuro molto arrotondate, testo bianco ad alto contrasto, un solo colore d'accento a scelta (Ghiaccio, Lavanda, Menta, Argento), barra in basso fluttuante in vetro, Inter con dimensioni generose (testo base 17 px). Token in `src/index.css`, componenti in `src/components/ui.tsx`. Icona in `android/app/src/main/res/mipmap-*`.
 
 ## Meteo
 

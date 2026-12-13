@@ -135,4 +135,8 @@ export interface AppData {
 export interface AppSettings {
   /** Chiave personale ScentRev per il catalogo. Resta solo sul telefono. */
   scentrevKey?: string
+  /** Colore d'accento dell'interfaccia. */
+  accent?: Accent
 }
+
+export type Accent = 'ghiaccio' | 'lavanda' | 'menta' | 'argento'

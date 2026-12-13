@@ -1,10 +1,18 @@
 import { useRef, useState } from 'react'
+import type { Accent } from '../domain/types'
 import { Link } from 'react-router-dom'
 import { useStore } from '../state/store'
 import { byFamily, bySeason, collectionValue, isOwned, mostUsed, neglected, usageByPerfume } from '../domain/stats'
 import { exportJSON, importJSON } from '../services/storage'
 import { todayISO } from '../lib/dates'
 import { Bar, Bottle, Button, Card, Empty, PageHeader, SectionTitle, euro } from '../components/ui'
+
+const ACCENTS: { id: Accent; label: string; color: string }[] = [
+  { id: 'ghiaccio', label: 'Ghiaccio', color: '#8ec5ff' },
+  { id: 'lavanda', label: 'Lavanda', color: '#b8a4ff' },
+  { id: 'menta', label: 'Menta', color: '#74e0b5' },
+  { id: 'argento', label: 'Argento', color: '#e5e7ec' },
+]
 
 export default function StatsPage() {
   const { data, dispatch } = useStore()
@@ -100,6 +108,27 @@ export default function StatsPage() {
 
       <SectionTitle>Famiglie</SectionTitle>
       <Distribution items={families} />
+
+      <SectionTitle>Aspetto</SectionTitle>
+      <Card>
+        <p className="mb-4 text-[15px] text-muted">Colore d'accento</p>
+        <div className="flex justify-between">
+          {ACCENTS.map((a) => {
+            const on = (data.settings?.accent ?? 'ghiaccio') === a.id
+            return (
+              <button key={a.id} onClick={() => dispatch({ type: 'setSettings', settings: { accent: a.id } })} className="flex flex-col items-center gap-2">
+                <span
+                  className="grid h-12 w-12 place-items-center rounded-full transition-transform active:scale-95"
+                  style={{ background: a.color, boxShadow: on ? `0 0 0 3px #000, 0 0 0 5px ${a.color}` : 'none' }}
+                >
+                  {on && <span className="text-[18px] font-bold text-black">✓</span>}
+                </span>
+                <span className={on ? 'text-[14px] font-semibold' : 'text-[14px] text-muted'}>{a.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </Card>
 
       <SectionTitle>Backup</SectionTitle>
       <Card>

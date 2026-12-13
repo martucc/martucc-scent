@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { StoreProvider, useStore } from './state/store'
 import { cx } from './components/ui'
@@ -22,18 +23,21 @@ function TabBar() {
   const { pathname } = useLocation()
   if (pathname.startsWith('/profumo')) return null
   return (
-    <nav className="safe-bottom glass fixed inset-x-0 bottom-0 z-40 border-t border-line">
-      <div className="mx-auto flex max-w-lg justify-between px-3 pt-2">
+    <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-2">
+      <div className="liquid-glass pointer-events-auto flex w-full max-w-md justify-between rounded-[32px] p-1.5">
         {TABS.map((t) => (
           <NavLink
             key={t.to}
             to={t.to}
             end={t.to === '/'}
             className={({ isActive }) =>
-              cx('flex flex-1 flex-col items-center gap-1 pb-1.5 text-[11px] font-medium transition-colors', isActive ? 'text-gold' : 'text-[#98989f]')
+              cx(
+                'relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-[26px] py-2 text-[11px] font-medium transition-all duration-300',
+                isActive ? 'bg-white/14 text-gold shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]' : 'text-white/75',
+              )
             }
           >
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d={t.icon} />
             </svg>
             <span>{t.label}</span>
@@ -45,11 +49,15 @@ function TabBar() {
 }
 
 function Shell() {
-  const { ready } = useStore()
+  const { ready, data } = useStore()
+  const accent = data.settings?.accent ?? 'ghiaccio'
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent
+  }, [accent])
   if (!ready) return <div className="grid h-screen place-items-center text-[22px] font-semibold text-muted">Martucc Scent</div>
   return (
     <>
-      <main className="safe-top mx-auto max-w-lg px-5 pb-32">
+      <main className="safe-top mx-auto max-w-lg px-5 pb-36">
         <Routes>
           <Route path="/" element={<TodayPage />} />
           <Route path="/collezione" element={<CollectionPage />} />

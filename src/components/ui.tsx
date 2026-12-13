@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Family, Level, Perfume } from '../domain/types'
+import type { Level, Perfume } from '../domain/types'
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ')
@@ -182,14 +182,14 @@ export function ScoreRing({ score, size = 52 }: { score: number; size?: number }
   const r = (size - 6) / 2
   const c = 2 * Math.PI * r
   return (
-    <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+    <div className="relative grid shrink-0 place-items-center text-gold" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgb(255 255 255 / 0.12)" strokeWidth="5" fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke="#e9c17f"
+          stroke="currentColor"
           strokeWidth="5"
           fill="none"
           strokeLinecap="round"
@@ -197,32 +197,15 @@ export function ScoreRing({ score, size = 52 }: { score: number; size?: number }
           strokeDashoffset={c * (1 - score / 100)}
         />
       </svg>
-      <span className="absolute font-bold tabular-nums" style={{ fontSize: size * 0.32 }}>
+      <span className="absolute font-bold tabular-nums text-text" style={{ fontSize: size * 0.32 }}>
         {score}
       </span>
     </div>
   )
 }
 
-/** Colori per famiglia: gradiente morbido, come le icone delle app Apple. */
-export const FAMILY_HUE: Record<Family, [string, string]> = {
-  agrumata: ['#ffd66b', '#f29f1b'],
-  acquatica: ['#7fd3ff', '#2f7fe0'],
-  fresca: ['#8ee6b0', '#24a36b'],
-  aromatica: ['#b9e08a', '#5b9a3a'],
-  floreale: ['#ffb3cf', '#e0558f'],
-  'fougère': ['#a9d6b8', '#3f7f63'],
-  legnosa: ['#e3b48a', '#9a5b32'],
-  ambrata: ['#ffc77a', '#d0761f'],
-  speziata: ['#ff9d7a', '#d0442b'],
-  gourmand: ['#f0b48f', '#a85a34'],
-  cuoio: ['#c49a7a', '#5e3a24'],
-  chypre: ['#d8d08a', '#7e7633'],
-}
-
-/** Tessera arrotondata con le iniziali, colorata secondo la famiglia principale. */
+/** Tessera in vetro con le iniziali nel colore d'accento, stile icona Apple. */
 export function Bottle({ perfume, size = 64 }: { perfume: Perfume; size?: number }) {
-  const [a, b] = FAMILY_HUE[perfume.families[0] ?? 'legnosa']
   const initials = perfume.name
     .split(/\s+/)
     .filter((w) => /^[A-Za-zÀ-ÿ0-9]/.test(w) && !/^(le|la|l'|de|di|the|by)$/i.test(w))
@@ -232,16 +215,17 @@ export function Bottle({ perfume, size = 64 }: { perfume: Perfume; size?: number
     .toUpperCase()
   return (
     <div
-      className={cx('grid shrink-0 place-items-center', perfume.status !== 'posseduto' && 'opacity-50')}
+      className={cx('grid shrink-0 place-items-center text-gold', perfume.status !== 'posseduto' && 'opacity-50')}
       style={{
         width: size,
         height: size,
         borderRadius: size * 0.28,
-        background: `linear-gradient(145deg, ${a}, ${b})`,
-        boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 20px -10px ${b}`,
+        background: 'linear-gradient(150deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 60%), #1c1c1e',
+        border: '1px solid rgb(255 255 255 / 0.12)',
+        boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 18px -10px rgb(0 0 0 / 0.8)',
       }}
     >
-      <span className="font-bold tracking-tight text-white" style={{ fontSize: size * 0.36, textShadow: '0 1px 2px rgb(0 0 0 / 0.25)' }}>
+      <span className="font-semibold tracking-tight" style={{ fontSize: size * 0.34 }}>
         {initials || '•'}
       </span>
     </div>
