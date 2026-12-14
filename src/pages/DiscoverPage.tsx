@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { DiscoverRun, Suggestion, WishItem } from '../domain/types'
 import { useStore } from '../state/store'
 import {
@@ -42,7 +42,9 @@ export default function DiscoverPage() {
   const key = data.settings?.scentrevKey ?? ''
   const wishlist = data.wishlist ?? []
   const runs: Record<string, DiscoverRun> = { ...(data.discover && !data.discoverRuns?.dna ? { dna: data.discover } : {}), ...(data.discoverRuns ?? {}) }
-  const [mode, setMode] = useState<string>('dna')
+  const [params] = useSearchParams()
+  const wanted = params.get('modo')
+  const [mode, setMode] = useState<string>(wanted && (PRESETS.some((p) => p.id === wanted) || wanted === CUSTOM) ? wanted : 'dna')
   const [custom, setCustom] = useState<DiscoverQuery>(runs[CUSTOM]?.query ?? { season: 'summer', sillage: 2 })
   const [busy, setBusy] = useState<{ mode: string; text: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -67,6 +69,15 @@ export default function DiscoverPage() {
       setBusy(null)
     }
   }
+
+  // arrivando da un consiglio del Profilo (?modo=fresco): mostra subito quella ricerca
+  useEffect(() => {
+    if (!wanted || !key) return
+    document.getElementById('risultati')?.scrollIntoView({ block: 'start' })
+    const p = PRESETS.find((x) => x.id === wanted)
+    if (p && !runs[wanted] && linked.length >= 3) void start(wanted, p.query)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted])
 
   function choose(id: string) {
     setMode(id)

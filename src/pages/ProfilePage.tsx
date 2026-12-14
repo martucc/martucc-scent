@@ -10,6 +10,9 @@ import { catalogLog, testKey } from '../services/scentrev'
 import { todayISO } from '../lib/dates'
 import { noteIt } from '../domain/italian'
 import { useImportFile } from '../components/collection'
+import { reviewCollection } from '../domain/review'
+import { missingAccords } from '../services/discover'
+import { ReviewAdvice, ReviewCard, ReviewComment } from '../components/ReviewCard'
 import { Bar, Bottle, Button, Card, Empty, Label, PageHeader, Row, SectionTitle, Segmented, Sheet, euro } from '../components/ui'
 
 const ACCENTS: { id: Accent; label: string; color: string }[] = [
@@ -30,6 +33,7 @@ export default function ProfilePage() {
   const forgotten = neglected(usage).slice(0, 6)
   const withCost = usage.filter((u) => u.costPerWear != null && u.wears > 0).sort((a, b) => a.costPerWear! - b.costPerWear!).slice(0, 6)
   const sig = signature(ps)
+  const review = reviewCollection(data.perfumes, data.logs, today, missingAccords(data.perfumes, 2))
   const souls = soulShare(ps)
   const radar = profileRadar(ps)
   const notes = topNotes(ps, 10)
@@ -70,6 +74,16 @@ export default function ProfilePage() {
         <Empty icon="📊" title="Ancora niente da analizzare" text="Importa o aggiungi i tuoi profumi: qui vedrai la tua firma olfattiva con i grafici." />
       ) : (
         <>
+      {review && (
+        <>
+          <ReviewCard review={review} />
+          <SectionTitle>Il commento</SectionTitle>
+          <ReviewComment review={review} />
+          <SectionTitle>Come migliorarla</SectionTitle>
+          <ReviewAdvice review={review} />
+          <SectionTitle>La tua firma</SectionTitle>
+        </>
+      )}
       <div className="card relative overflow-hidden p-5">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-gold/25 blur-3xl" />
         <div className="relative flex -space-x-3">
