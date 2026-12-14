@@ -1,70 +1,57 @@
 import { describe, expect, it } from 'vitest'
-import { applyCatalog, pickMatch } from './catalogMatch'
+import { pickMatch } from './catalogMatch'
+import { applyProfile } from './catalogProfile'
+import { normalizeProfile } from '../services/scentrev'
 import { fromSimple } from './importCollection'
-import type { CatalogItem } from '../services/scentrev'
+import { PROFILE } from '../services/scentrev.test'
 
-const item = (brand: string, name: string, extra: Partial<CatalogItem> = {}): CatalogItem => ({
-  id: `${brand}-${name}`.toLowerCase().replace(/\W+/g, '-'),
-  brand,
-  name,
-  notes: { top: [], heart: [], base: [] },
-  accords: [],
-  ...extra,
-})
+const h = (slug: string, name: string) => ({ slug, name })
 
-const p = (brand: string, name: string) => fromSimple({ brand, name, status: 'owned' })
-
-describe('abbinamento al catalogo', () => {
-  it('sceglie la variante esatta e scarta le simili', () => {
-    const r = pickMatch(p('Jean Paul Gaultier', 'Le Male Le Parfum'), [
-      item('Jean Paul Gaultier', 'Le Male'),
-      item('Jean Paul Gaultier', 'Le Male Elixir'),
-      item('Jean Paul Gaultier', 'Le Male Le Parfum'),
-      item('Jean Paul Gaultier', 'Le Male Le Parfum Intense'),
+describe('abbinamento al catalogo (casi reali)', () => {
+  it('sceglie la versione esatta tra le varianti', () => {
+    const r = pickMatch('Afnan', '9PM', [h('afnan-9pm', '9pm'), h('afnan-9pm-elixir', '9PM Elixir'), h('afnan-9pm-pour-femme', '9PM Pour Femme')])
+    expect(r.status === 'trovato' && r.hit.slug).toBe('afnan-9pm')
+  })
+  it('il brand nel nome del catalogo non conta', () => {
+    const r = pickMatch('Prada', "L'Homme", [h('prada-prada-l-homme-intense', "Prada L'Homme Intense"), h('prada-prada-l-homme', "Prada L'Homme")])
+    expect(r.status === 'trovato' && r.hit.slug).toBe('prada-prada-l-homme')
+  })
+  it('"D by Diesel" vale come "D"', () => {
+    const r = pickMatch('Diesel', 'D', [h('diesel-d-red-le-parfum', 'D Red Le Parfum'), h('diesel-d-by-diesel', 'D by Diesel')])
+    expect(r.status === 'trovato' && r.hit.slug).toBe('diesel-d-by-diesel')
+  })
+  it('brand con nome lungo nel catalogo (Lattafa Perfumes, Giorgio Armani)', () => {
+    expect(pickMatch('Lattafa', 'Khamrah', [h('lattafa-perfumes-khamrah-qahwa', 'Khamrah Qahwa'), h('lattafa-perfumes-khamrah', 'Khamrah')]).status).toBe('trovato')
+    expect(
+      pickMatch('Emporio Armani', 'Stronger With You Intensely', [h('giorgio-armani-emporio-armani-stronger-with-you-intensely', 'Emporio Armani Stronger With You Intensely')]).status,
+    ).toBe('trovato')
+  })
+  it('più anni dello stesso profumo: decide Martucc', () => {
+    const r = pickMatch('Dior', 'Homme Intense', [
+      h('prada-prada-l-homme-intense', "Prada L'Homme Intense"),
+      h('dior-dior-homme-intense-2011', 'Dior Homme Intense 2011'),
+      h('dior-dior-homme-intense-2007', 'Dior Homme Intense 2007'),
     ])
-    expect(r.item?.name).toBe('Le Male Le Parfum')
+    expect(r.status).toBe('da_scegliere')
+    expect(r.options.map((o) => o.slug)).toEqual(['dior-dior-homme-intense-2011', 'dior-dior-homme-intense-2007'])
   })
-  it('non confonde Le Beau Le Parfum con Paradise Garden', () => {
-    const r = pickMatch(p('Jean Paul Gaultier', 'Le Beau Le Parfum'), [
-      item('Jean Paul Gaultier', 'Le Beau Paradise Garden'),
-      item('Jean Paul Gaultier', 'Le Beau Le Parfum'),
-    ])
-    expect(r.item?.name).toBe('Le Beau Le Parfum')
-  })
-  it('9PM non diventa 9PM Elixir', () => {
-    const r = pickMatch(p('Afnan', '9PM'), [item('Afnan', '9PM Elixir'), item('Afnan', '9PM')])
-    expect(r.item?.name).toBe('9PM')
-  })
-  it('brand diverso = nessun abbinamento', () => {
-    expect(pickMatch(p('Diesel', 'D'), [item('Dior', 'D')]).item).toBeNull()
-  })
-  it('solo varianti diverse = da controllare', () => {
-    expect(pickMatch(p('Dior', 'Homme Intense'), [item('Dior', 'Homme Intense 2011 Parfum Edition Limited')]).item).toBeNull()
-  })
-  it('accetta il nome con il brand davanti', () => {
-    expect(pickMatch(p('Lattafa', 'Khamrah'), [item('Lattafa', 'Lattafa Khamrah')]).item).not.toBeNull()
+  it('stesso nome, altro brand: non trovato', () => {
+    expect(pickMatch('Prada', "L'Homme Intense", [h('elie-saab-l-homme-intense', "L'Homme Intense")]).status).toBe('non_trovato')
   })
 })
 
-describe('applica i dati del catalogo', () => {
-  it('note, famiglie, longevità e stagioni; non tocca prezzo e voto', () => {
-    const base = { ...p('Jean Paul Gaultier', 'Le Male Le Parfum'), pricePaid: 99, rating: 9 }
-    const out = applyCatalog(
-      base,
-      item('Jean Paul Gaultier', 'Le Male Le Parfum', {
-        notes: { top: ['Cardamom'], heart: ['Lavender', 'Iris'], base: ['Vanilla'] },
-        accords: [{ name: 'aromatic', strength: 60 }, { name: 'amber', strength: 100 }],
-        longevity: 0.82,
-        sillage: 0.6,
-        seasonality: { winter: 0.9, fall: 0.8, summer: 0.1 },
-      }),
-    )
-    expect(out.families).toEqual(['ambrata', 'aromatica'])
-    expect(out.notes.heart).toEqual(['Lavender', 'Iris'])
-    expect(out.longevity).toBe(4)
-    expect(out.projection).toBe(3)
-    expect(out.seasons).toEqual(['inverno', 'autunno'])
-    expect(out.pricePaid).toBe(99)
+describe('scheda del catalogo → profumo', () => {
+  it('note, famiglie, stagioni, livelli; prezzo e voto restano', () => {
+    const base = { ...fromSimple({ brand: 'Creed', name: 'Aventus', status: 'owned' }), pricePaid: 250, rating: 9 }
+    const out = applyProfile(base, normalizeProfile('creed-aventus', PROFILE), 'trovato')
+    expect(out.catalog?.slug).toBe('creed-aventus')
+    expect(out.notes.top).toEqual(['Pineapple', 'Bergamot'])
+    expect(out.families).toEqual(['legnosa'])
+    expect(out.seasons).toEqual(['primavera', 'estate', 'autunno'])
+    expect(out.longevity).toBe(3)
+    expect(out.occasions).toContain('lavoro')
+    expect(out.character).toBe('Fruttato e legnoso')
+    expect(out.pricePaid).toBe(250)
     expect(out.rating).toBe(9)
     expect(out.profileEstimated).toBe(false)
   })

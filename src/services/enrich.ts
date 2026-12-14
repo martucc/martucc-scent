@@ -1,54 +1,57 @@
+// Ricerca di un profumo della collezione nel catalogo: abbinamento, scheda completa, foto.
 import type { Perfume } from '../domain/types'
-import { applyCatalog, pickMatch } from '../domain/catalogMatch'
-import { CatalogError, getProfile, searchCatalog } from './scentrev'
+import { pickMatch } from '../domain/catalogMatch'
+import { applyProfile } from '../domain/catalogProfile'
+import { CatalogError, getProfile, search, shopImage, type SearchHit } from './scentrev'
 
-export interface EnrichOutcome {
-  id: string
-  name: string
-  status: 'ok' | 'check' | 'error'
-  detail: string
+export type LookupOutcome = 'trovato' | 'da_scegliere' | 'non_trovato' | 'errore'
+
+export interface LookupResult {
+  outcome: LookupOutcome
+  perfume: Perfume
+  text: string
 }
 
-/** Profumi che hanno bisogno del catalogo: profilo stimato o senza note, non ancora abbinati. */
-export function needsCatalog(p: Perfume) {
-  const noNotes = !p.notes.top.length && !p.notes.heart.length && !p.notes.base.length
-  return !p.placeholder && !p.catalogId && (p.profileEstimated || noNotes)
-}
+/** Senza scheda del catalogo: da cercare. */
+export const needsCatalog = (p: Perfume) => !p.placeholder && !p.catalog
 
-/**
- * Completa i profumi dal catalogo, uno alla volta (2 chiamate ciascuno: ricerca + scheda).
- * Si ferma subito se la chiave non è valida o il limite giornaliero è raggiunto.
- */
-export async function enrichFromCatalog(
-  apiKey: string,
-  perfumes: Perfume[],
-  onUpdate: (p: Perfume) => void,
-  onProgress: (done: number, total: number, outcome: EnrichOutcome) => void,
-): Promise<EnrichOutcome[]> {
-  const todo = perfumes.filter(needsCatalog)
-  const outcomes: EnrichOutcome[] = []
-  for (const [i, p] of todo.entries()) {
-    let outcome: EnrichOutcome
-    try {
-      const results = await searchCatalog(apiKey, p.catalogQuery ?? `${p.brand} ${p.name}`)
-      const { item, reason } = pickMatch(p, results)
-      if (!item) {
-        outcome = { id: p.id, name: p.name, status: 'check', detail: reason ?? 'Da scegliere a mano' }
-      } else {
-        const full = await getProfile(apiKey, item)
-        onUpdate(applyCatalog(p, full))
-        outcome = { id: p.id, name: p.name, status: 'ok', detail: `${full.brand} ${full.name}`.trim() }
-      }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Errore'
-      outcome = { id: p.id, name: p.name, status: 'error', detail: msg }
-      outcomes.push(outcome)
-      onProgress(i + 1, todo.length, outcome)
-      if (e instanceof CatalogError && /chiave|limite|raggiungibile/i.test(msg)) break
-      continue
-    }
-    outcomes.push(outcome)
-    onProgress(i + 1, todo.length, outcome)
+export async function linkPerfume(apiKey: string, p: Perfume, hit: SearchHit, how: 'trovato' | 'scelto'): Promise<Perfume> {
+  const profile = await getProfile(apiKey, hit.slug)
+  let next = applyProfile(p, profile, how)
+  if (!next.image) {
+    const img = await shopImage(profile.name || p.name, profile.brand || p.brand)
+    if (img) next = { ...next, image: img }
   }
-  return outcomes
+  return next
+}
+
+export async function lookupPerfume(apiKey: string, p: Perfume): Promise<LookupResult> {
+  const now = new Date().toISOString()
+  try {
+    let hits = await search(apiKey, `${p.brand} ${p.name}`.trim())
+    let r = pickMatch(p.brand, p.name, hits)
+    if (r.status !== 'trovato') {
+      hits = [...hits, ...(await search(apiKey, p.name))]
+      r = pickMatch(p.brand, p.name, hits)
+    }
+    if (r.status === 'trovato') {
+      const next = await linkPerfume(apiKey, p, r.hit, 'trovato')
+      return { outcome: 'trovato', perfume: next, text: r.hit.name }
+    }
+    if (r.status === 'da_scegliere')
+      return {
+        outcome: 'da_scegliere',
+        perfume: { ...p, match: { status: 'da_scegliere', options: r.options, at: now } },
+        text: `${r.options.length} versioni simili: scegli tu`,
+      }
+    return {
+      outcome: 'non_trovato',
+      perfume: { ...p, match: { status: 'non_trovato', options: r.options, at: now } },
+      text: 'Non trovato con questo nome',
+    }
+  } catch (e) {
+    if (e instanceof CatalogError && e.fatal) throw e
+    const msg = (e as Error).message
+    return { outcome: 'errore', perfume: { ...p, match: { status: 'errore', error: msg, at: now } }, text: msg }
+  }
 }

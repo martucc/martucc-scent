@@ -88,9 +88,11 @@ export function importCollection(current: AppData, text: string): ImportOutcome 
   let added = 0
   let updated = 0
   for (const p of incoming) {
-    if (byId.has(p.id)) updated++
+    const old = byId.get(p.id)
+    if (old) updated++
     else added++
-    byId.set(p.id, p)
+    // reimportare lo stesso file non deve cancellare scheda del catalogo e foto già trovate
+    byId.set(p.id, old ? { ...old, ...p, catalog: p.catalog ?? old.catalog, image: p.image ?? old.image, notes: p.catalog ? p.notes : old.catalog ? old.notes : p.notes } : p)
   }
 
   let logs = current.logs

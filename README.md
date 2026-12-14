@@ -103,11 +103,7 @@ Open-Meteo per Lugo (44.42 N, 11.91 E). Se manca la rete si usa l'ultimo dato sa
 
 ## Catalogo (ScentRev)
 
-Scopri → Catalogo: ricerca tra oltre 126.000 profumi tramite [ScentRev](https://mcp.scentrev.com), scheda con note e accordi, "Aggiungi alla collezione" che precompila il form. Serve una chiave gratuita (mcp.scentrev.com/keys, 300 chiamate al giorno) da inserire nell'app: resta solo sul telefono e non entra nei backup. Client in `src/services/scentrev.ts` (endpoint MCP, normalizzazione tollerante dei campi).
-
-## Incolla da Fragrantica
-
-Fragrantica non ha API e i suoi termini vietano l'accesso automatico senza accordo scritto, quindi l'app non lo interroga. Nel form del profumo, "Incolla da Fragrantica" legge in locale il testo copiato a mano dalla pagina (descrizione o piramide, in inglese o italiano) e compila note e famiglie. Parser in `src/domain/fragranticaImport.ts`.
+Scopri → cerca nel catalogo: ricerca tra oltre 126.000 profumi tramite [ScentRev](https://mcp.scentrev.com), scheda con note e accordi, "Aggiungi alla collezione" che precompila il form. Serve una chiave gratuita (mcp.scentrev.com/keys, 300 chiamate al giorno) da inserire nell'app: resta solo sul telefono e non entra nei backup. Client in `src/services/scentrev.ts` (endpoint MCP, normalizzazione tollerante dei campi).
 
 ## Offerte
 
@@ -117,8 +113,11 @@ Nella prima versione sono link di ricerca (idealo, Notino, Google Shopping) dal 
 
 - Funzioni successive (fuori MVP): Layering Lab, Wishlist con storico prezzi, Anti-doppione, AI, integrazione PRISMA.
 
-## Import automatico dal catalogo, foto e analisi (v0.5)
+## Versione 1.0 (rifatta da capo)
 
-- **Import → catalogo**: dopo l'import (o con “Completa dal catalogo” in Collezione) l'app cerca ogni profumo su ScentRev e, se trova la variante esatta (stesso brand, tutte le parole del nome, nessuna variante tipo Elixir/Intense in più), copia note, famiglie, stagioni, durata, scia e foto del flacone. Se il risultato è ambiguo lo segnala come “da controllare”. Due chiamate per profumo. Logica in `src/domain/catalogMatch.ts`, flusso in `src/services/enrich.ts`.
-- **Foto**: dalla scheda del profumo si scatta o sceglie una foto (ritagliata quadrata, JPEG ~640 px, salvata in locale) oppure si usa l'immagine del catalogo. `src/lib/photo.ts`, componente `Bottle`.
-- **Analisi** (tab ex Statistiche): firma della collezione, anima olfattiva (ciambella), profilo (radar), stagioni, note ricorrenti, mappa durata × scia, calendario utilizzi, spesa. Calcoli in `src/domain/analysis.ts`, grafici SVG in `src/components/charts.tsx`.
+- **Quattro schede**: Oggi, Collezione, Scopri, Profilo. La barra in basso compare solo sulle schermate principali; il resto si apre sopra con "Indietro".
+- **Gesto indietro di Android** (`src/lib/back.ts`, `useAndroidBack` in `App.tsx`): chiude prima il pannello aperto, poi torna alla schermata precedente, poi a Oggi; da Oggi l'app va in secondo piano, non si chiude.
+- **Import vero dal catalogo** (`src/state/catalogJob.tsx`, `src/services/enrich.ts`, `src/domain/catalogMatch.ts`): dopo l'import ogni profumo viene cercato su ScentRev con gli argomenti corretti (`search_fragrances`, poi `get_fragrance_profile` con `fragrance_slug`), con esito visibile riga per riga: collegato, da scegliere (più versioni) o non trovato. Gli errori del catalogo (chiave, limite, blocco) si leggono in Profilo → Diagnostica.
+- **Foto**: dal negozio ScentRev quando c'è, altrimenti foto scattata dall'utente o flacone disegnato col colore dell'accordo principale.
+- **Scopri** (`src/services/discover.ts`): proposte concrete con il motivo ("Ricorda X", "Note che ami", "Copre la tua stagione scoperta", voto e numero di voti), da profumi simili ai preferiti, dal DNA olfattivo e dalla stagione meno coperta. Lista "Da provare".
+- **Aggiornamenti sopra la versione installata**: la CI firma sempre con la stessa chiave (secret `DEBUG_KEYSTORE_B64`), stampa l'impronta SHA-256 della firma e alza `versionCode` a ogni build.

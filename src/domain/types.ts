@@ -1,4 +1,5 @@
 // Modello dati di Martucc Scent. Tutto è serializzabile in JSON e salvato in locale.
+import type { CatalogProfile, SearchHit } from '../services/scentrev'
 
 export type Concentration = 'Cologne' | 'EDT' | 'EDP' | 'Parfum' | 'Elixir' | 'Extrait'
 
@@ -70,8 +71,12 @@ export interface Perfume {
   statusNote?: string
   /** Foto: data URL scattata/scelta dal telefono oppure URL dell'immagine del catalogo. */
   image?: string
-  /** Id della voce del catalogo abbinata, se presente. */
+  /** Id della voce del catalogo abbinata (vecchie versioni). */
   catalogId?: string
+  /** Scheda del catalogo ScentRev abbinata (dati veri della community). */
+  catalog?: CatalogLink
+  /** Esito dell'ultima ricerca nel catalogo, se non è andata a buon fine. */
+  match?: MatchState
   /** Ricerca per abbinare il profumo al catalogo (brand + nome esatto + concentrazione). */
   catalogQuery?: string
   /** Varianti simili da non confondere nell'abbinamento. */
@@ -80,6 +85,46 @@ export interface Perfume {
   profileEstimated?: boolean
   /** true per gli slot ancora da compilare: esclusi dai consigli e dalle statistiche. */
   placeholder?: boolean
+}
+
+export interface CatalogLink {
+  slug: string
+  /** trovato = abbinato in automatico; scelto = scelto a mano da Martucc. */
+  how: 'trovato' | 'scelto'
+  profile: CatalogProfile
+  /** ISO datetime */
+  fetchedAt: string
+}
+
+export interface MatchState {
+  status: 'da_scegliere' | 'non_trovato' | 'errore'
+  options?: SearchHit[]
+  error?: string
+  at: string
+}
+
+/** Un profumo che Martucc vorrebbe comprare (dal catalogo o dai consigli). */
+export interface WishItem {
+  slug: string
+  name: string
+  brand: string
+  addedAt: string
+  image?: string
+  note?: string
+}
+
+/** Un consiglio d'acquisto con i motivi, calcolato dai dati del catalogo. */
+export interface Suggestion {
+  slug: string
+  name: string
+  brand: string
+  score: number
+  /** Frasi brevi già pronte da mostrare (es. "Ricorda Le Male Le Parfum"). */
+  reasons: string[]
+  /** Da dove arriva: simile ai preferiti, copre una stagione, DNA delle note. */
+  kind: 'simile' | 'stagione' | 'dna'
+  profile?: CatalogProfile
+  image?: string
 }
 
 export interface Weather {
@@ -132,6 +177,11 @@ export interface AppData {
   /** Ultime scelte della schermata Oggi, per ritrovarle all'apertura. */
   todayPrefs?: Omit<DayContext, 'date' | 'weather'>
   settings?: AppSettings
+  wishlist?: WishItem[]
+  /** Ultimi consigli d'acquisto calcolati, con la data. */
+  discover?: { at: string; summary?: string; items: Suggestion[] }
+  /** true dopo la guida del primo avvio. */
+  onboarded?: boolean
   /** Versione del seed già applicata (per aggiornare chi aveva installato una versione precedente). */
   seedVersion?: number
 }
@@ -141,6 +191,8 @@ export interface AppSettings {
   scentrevKey?: string
   /** Colore d'accento dell'interfaccia. */
   accent?: Accent
+  /** Per i consigli: profumi da uomo, unisex o tutti. */
+  audience?: 'uomo' | 'donna' | 'tutti'
 }
 
 export type Accent = 'ghiaccio' | 'lavanda' | 'menta' | 'argento'

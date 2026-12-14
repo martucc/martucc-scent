@@ -1,39 +1,50 @@
 /**
- * CATALOGO PROFUMI — ScentRev (https://mcp.scentrev.com)
+ * CATALOGO PROFUMI — ScentRev (https://mcp.scentrev.com), 126.000+ profumi.
  *
- * Usa l'endpoint MCP documentato (https://api.scentrev.com/mcp/, JSON-RPC su HTTP)
- * con la chiave personale di Martucc, salvata solo sul telefono.
- * Piano gratuito: 300 chiamate al giorno, 1.500 a settimana. Le liste tornano al massimo 10 righe.
+ * Endpoint MCP https://api.scentrev.com/mcp/ (JSON-RPC su HTTP, risposte in SSE),
+ * con la chiave personale di Martucc salvata solo sul telefono.
+ * Piano gratuito: 300 chiamate al giorno, 1.500 a settimana; le liste tornano al massimo 10 righe.
  *
- * Il formato esatto delle risposte non è pubblicato, quindi la normalizzazione qui sotto
- * è tollerante: cerca i campi più comuni (name, brand, notes_top, accords…) e,
- * se non li trova, mostra il testo grezzo restituito dal servizio.
- * Su Android le chiamate passano da CapacitorHttp (nativo), quindi niente problemi di CORS.
+ * Il formato è stato verificato con chiamate reali (dicembre 2026):
+ *  - search_fragrances { query, limit } → { results: [{ public_id, fragrance_slug, name, brand_name?, brand_slug? }] }
+ *  - get_fragrance_profile { fragrance_slug, sections: [...] } → { identity, performance, note_pyramid, accords, reminds_of }
+ *  - search_fragrances_filtered { notes, filter_gender, exclude_slugs, ... } → { results: [...] }
+ *  - recommend { intent: 'next_bottle', owned_slugs } → { summary, picks: [{ fragrance_slug, name, verdict }] }
+ * Gli errori dei tool arrivano come isError (testo) oppure come { error: { code, message } }.
+ *
+ * Su Android le chiamate passano da CapacitorHttp (nativo), quindi niente blocchi CORS.
  */
 
 const ENDPOINT = 'https://api.scentrev.com/mcp/'
+const SHOP_SEARCH = 'https://api.scentrev.com/api/v1/fragrances/search'
 
-export interface CatalogItem {
-  id: string
-  name: string
-  brand: string
-  year?: number
-  gender?: string
-  rating?: number
-  notes: { top: string[]; heart: string[]; base: string[] }
-  accords: { name: string; strength?: number }[]
-  /** Metriche community normalizzate 0-1, se il servizio le fornisce. */
-  longevity?: number
-  sillage?: number
-  /** Stagioni con punteggio 0-1 (chiavi in inglese o italiano). */
-  seasonality?: Record<string, number>
-  /** URL dell'immagine del flacone, se il servizio la fornisce. */
-  image?: string
-  /** Testo libero del servizio, mostrato se i campi strutturati mancano. */
-  raw?: string
+export class CatalogError extends Error {
+  /** Dettaglio tecnico (codice HTTP, testo del server) mostrato in Profilo → Diagnostica. */
+  detail?: string
+  /** true se ha senso fermare tutto (chiave, limite, rete). */
+  fatal: boolean
+  constructor(message: string, detail?: string, fatal = false) {
+    super(message)
+    this.detail = detail
+    this.fatal = fatal
+  }
 }
 
-export class CatalogError extends Error {}
+// ---------- registro diagnostico (ultime 30 chiamate) ----------
+
+export interface CatalogLogEntry {
+  at: string
+  what: string
+  ok: boolean
+  detail: string
+}
+export const catalogLog: CatalogLogEntry[] = []
+function log(what: string, ok: boolean, detail: string) {
+  catalogLog.unshift({ at: new Date().toISOString(), what, ok, detail: detail.slice(0, 400) })
+  catalogLog.length = Math.min(catalogLog.length, 30)
+}
+
+// ---------- trasporto MCP ----------
 
 let sessionId: string | null = null
 let sessionKey: string | null = null
@@ -43,34 +54,58 @@ async function rpc(apiKey: string, method: string, params?: unknown, notificatio
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
-    Authorization: `Bearer ${apiKey}`,
+    Authorization: `Bearer ${apiKey.trim()}`,
+    'MCP-Protocol-Version': '2025-06-18',
   }
   if (sessionId) headers['Mcp-Session-Id'] = sessionId
   const body = notification ? { jsonrpc: '2.0', method, params } : { jsonrpc: '2.0', id: rpcId++, method, params }
   let res: Response
   try {
-    res = await fetch(ENDPOINT, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) })
-  } catch {
-    throw new CatalogError('Catalogo non raggiungibile: controlla la connessione.')
+    res = await fetch(ENDPOINT, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) })
+  } catch (e) {
+    log(method, false, `rete: ${(e as Error).message}`)
+    throw new CatalogError('Catalogo non raggiungibile: controlla la connessione.', (e as Error).message, true)
   }
-  if (res.status === 401 || res.status === 403) throw new CatalogError('Chiave ScentRev non valida o revocata.')
-  if (res.status === 429) throw new CatalogError('Limite giornaliero di ScentRev raggiunto (300 ricerche). Riprova domani.')
-  if (!res.ok && res.status !== 202) throw new CatalogError(`ScentRev ha risposto con errore ${res.status}.`)
-  const sid = res.headers.get('Mcp-Session-Id')
+  const text = await res.text().catch(() => '')
+  if (!res.ok && res.status !== 202) {
+    log(method, false, `HTTP ${res.status}: ${text}`)
+    if (res.status === 401) throw new CatalogError('Chiave ScentRev non valida o revocata.', `HTTP 401 ${text}`, true)
+    if (res.status === 403 && /1010|cloudflare|banned|browser/i.test(text))
+      throw new CatalogError('ScentRev ha bloccato la richiesta dal telefono (protezione anti-bot).', `HTTP 403 ${text}`, true)
+    if (res.status === 403) throw new CatalogError('ScentRev ha rifiutato la chiave.', `HTTP 403 ${text}`, true)
+    if (res.status === 429) throw new CatalogError('Limite giornaliero di ScentRev raggiunto (300 chiamate). Riprova domani.', `HTTP 429 ${text}`, true)
+    if ((res.status === 404 || res.status === 400) && /session/i.test(text)) throw new SessionExpired()
+    throw new CatalogError(`ScentRev ha risposto con errore ${res.status}.`, `HTTP ${res.status} ${text}`)
+  }
+  const sid = res.headers.get('Mcp-Session-Id') ?? res.headers.get('mcp-session-id')
   if (sid) sessionId = sid
   if (notification) return null
-
-  const text = await res.text()
   const json = parseRpcPayload(text)
-  if (json?.error) throw new CatalogError(json.error.message ?? 'Errore del catalogo')
-  return json?.result
+  if (!json) {
+    log(method, false, `risposta vuota o illeggibile: ${text}`)
+    throw new CatalogError('Risposta del catalogo illeggibile.', text)
+  }
+  if (json.error) {
+    log(method, false, JSON.stringify(json.error))
+    if (/session/i.test(json.error.message ?? '')) throw new SessionExpired()
+    throw new CatalogError(json.error.message ?? 'Errore del catalogo', JSON.stringify(json.error))
+  }
+  return json.result
 }
+
+class SessionExpired extends Error {}
 
 /** La risposta può essere JSON semplice o uno stream SSE con righe "data: {...}". */
 export function parseRpcPayload(text: string): { result?: unknown; error?: { message?: string } } | null {
   const t = text.trim()
   if (!t) return null
-  if (t.startsWith('{')) return JSON.parse(t)
+  if (t.startsWith('{')) {
+    try {
+      return JSON.parse(t)
+    } catch {
+      return null
+    }
+  }
   const datas = t
     .split(/\r?\n/)
     .filter((l) => l.startsWith('data:'))
@@ -94,184 +129,243 @@ async function ensureSession(apiKey: string) {
   await rpc(apiKey, 'initialize', {
     protocolVersion: '2025-06-18',
     capabilities: {},
-    clientInfo: { name: 'martucc-scent', version: '0.2.0' },
+    clientInfo: { name: 'martucc-scent', version: '1.0.0' },
   })
   await rpc(apiKey, 'notifications/initialized', undefined, true)
 }
 
-/** Chiama un tool MCP e restituisce il contenuto: JSON se possibile, altrimenti testo. */
-export async function callTool(apiKey: string, name: string, args: Record<string, unknown>): Promise<unknown> {
+/** Chiama un tool MCP e restituisce lo structuredContent (o il JSON del testo). */
+export async function callTool(apiKey: string, name: string, args: Record<string, unknown>): Promise<Obj> {
+  if (!apiKey.trim()) throw new CatalogError('Inserisci la chiave ScentRev in Impostazioni.', undefined, true)
   await ensureSession(apiKey)
   let result: unknown
   try {
     result = await rpc(apiKey, 'tools/call', { name, arguments: args })
   } catch (e) {
-    // sessione scaduta: riprova una volta da capo
-    if (e instanceof CatalogError && /404|sessione/i.test(e.message)) {
-      sessionId = null
-      await ensureSession(apiKey)
-      result = await rpc(apiKey, 'tools/call', { name, arguments: args })
-    } else throw e
+    if (!(e instanceof SessionExpired)) throw e
+    sessionId = null
+    await ensureSession(apiKey)
+    result = await rpc(apiKey, 'tools/call', { name, arguments: args })
   }
-  return unwrapToolResult(result)
-}
-
-export function unwrapToolResult(result: unknown): unknown {
-  const r = result as { structuredContent?: unknown; content?: { type: string; text?: string }[]; isError?: boolean }
-  if (r?.isError) {
-    const msg = r.content?.map((c) => c.text).join(' ') || 'Errore del catalogo'
-    throw new CatalogError(msg)
-  }
-  if (r?.structuredContent) return r.structuredContent
-  const text = r?.content?.filter((c) => c.type === 'text').map((c) => c.text ?? '').join('\n') ?? ''
   try {
-    return JSON.parse(text)
-  } catch {
-    return text
+    const out = unwrapToolResult(result)
+    log(name, true, JSON.stringify(args))
+    return out
+  } catch (e) {
+    log(name, false, `${JSON.stringify(args)} → ${(e as Error).message}`)
+    throw e
   }
 }
 
-// ---------- normalizzazione tollerante ----------
+export function unwrapToolResult(result: unknown): Obj {
+  const r = result as { structuredContent?: unknown; content?: { type: string; text?: string }[]; isError?: boolean }
+  const text = r?.content?.filter((c) => c.type === 'text').map((c) => c.text ?? '').join('\n') ?? ''
+  if (r?.isError) throw new CatalogError(friendlyToolError(text), text)
+  let data: unknown = r?.structuredContent
+  if (!isObj(data)) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new CatalogError('Risposta del catalogo in un formato inatteso.', text)
+    }
+  }
+  const obj = data as Obj
+  if (isObj(obj.error)) {
+    const err = obj.error as { code?: string; message?: string; retryable?: boolean }
+    throw new CatalogError(friendlyToolError(err.message ?? err.code ?? ''), JSON.stringify(err))
+  }
+  return obj
+}
+
+function friendlyToolError(msg: string) {
+  if (/timeout|time limit/i.test(msg)) return 'Il catalogo ci ha messo troppo. Riprova tra poco.'
+  if (/not found|unknown slug|no fragrance/i.test(msg)) return 'Profumo non trovato nel catalogo.'
+  if (/limit|quota/i.test(msg)) return 'Limite di ScentRev raggiunto. Riprova domani.'
+  return msg ? `Errore del catalogo: ${msg.slice(0, 140)}` : 'Errore del catalogo.'
+}
+
+// ---------- tipi normalizzati ----------
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+const score = (v: unknown) => (isObj(v) ? num(v.score) : num(v))
+const strs = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : [])
 
-function pick(o: Obj, ...keys: string[]): unknown {
-  for (const k of keys) {
-    if (o[k] != null && o[k] !== '') return o[k]
-    // chiavi annidate "a.b"
-    if (k.includes('.')) {
-      const v = k.split('.').reduce<unknown>((acc, part) => (isObj(acc) ? acc[part] : undefined), o)
-      if (v != null && v !== '') return v
-    }
-  }
-  return undefined
+export interface SearchHit {
+  slug: string
+  publicId?: string
+  name: string
+  brand?: string
+  brandSlug?: string
+  /** Voto community 0-1, quando la ricerca lo include. */
+  rating?: number
 }
 
-function str(v: unknown): string {
-  if (typeof v === 'string') return v
-  if (typeof v === 'number') return String(v)
-  if (isObj(v)) return str(pick(v, 'name', 'label', 'title'))
-  return ''
+export interface CatalogProfile {
+  slug: string
+  publicId?: string
+  name: string
+  brand: string
+  brandSlug?: string
+  year?: number
+  description?: string
+  /** 0 = femminile, 1 = maschile. */
+  gender?: number
+  /** Voto community 0-1 (×5 = stelle) e numero di voti. */
+  rating?: number
+  ratingVotes?: number
+  longevity?: number
+  sillage?: number
+  projection?: number
+  /** Idoneità per stagione 0-1. */
+  seasons: Partial<Record<'spring' | 'summer' | 'fall' | 'winter', number>>
+  /** 0 = da giorno, 1 = da sera. */
+  night?: number
+  accords: { name: string; pct: number }[]
+  notes: { top: string[]; heart: string[]; base: string[] }
+  remindsOf: { slug: string; name: string; ratio: number }[]
+  priceValue?: number
 }
 
-function strList(v: unknown): string[] {
-  if (!v) return []
-  if (typeof v === 'string') return v.split(',').map((s) => s.trim()).filter(Boolean)
-  if (Array.isArray(v)) return v.map(str).filter(Boolean)
-  return []
-}
-
-/** Trova l'array di risultati dentro una risposta di ricerca. */
-export function findList(data: unknown): Obj[] {
-  if (Array.isArray(data)) return data.filter(isObj)
-  if (isObj(data)) {
-    for (const k of ['results', 'fragrances', 'items', 'data', 'matches', 'rows']) {
-      const v = data[k]
-      if (Array.isArray(v)) return v.filter(isObj)
-    }
-  }
-  return []
-}
-
-export function normalizeItem(o: Obj): CatalogItem {
-  const pyramid = pick(o, 'note_pyramid', 'notes', 'pyramid')
-  const p = isObj(pyramid) ? pyramid : {}
-  const accordsRaw = pick(o, 'accords', 'main_accords', 'accord_breakdown')
-  const accords: CatalogItem['accords'] = Array.isArray(accordsRaw)
-    ? accordsRaw
-        .map((a) =>
-          isObj(a)
-            ? { name: str(pick(a, 'name', 'accord', 'label')), strength: Number(pick(a, 'percentage', 'percent', 'value', 'score')) || undefined }
-            : { name: str(a) },
-        )
-        .filter((a) => a.name)
-    : isObj(accordsRaw)
-      ? Object.entries(accordsRaw).map(([name, v]) => ({ name, strength: Number(v) || undefined }))
-      : []
-  const ratingRaw = pick(o, 'rating', 'rating_score', 'stars', 'appreciation.score')
-  const rating = typeof ratingRaw === 'number' ? (ratingRaw <= 1 ? ratingRaw * 5 : ratingRaw) : undefined
+export function normalizeHit(o: Obj): SearchHit | null {
+  const slug = str(o.fragrance_slug) || str(o.slug)
+  const name = str(o.name) || str(o.fragrance_name)
+  if (!slug || !name) return null
   return {
-    id: str(pick(o, 'slug', 'id', 'fragrance_id', 'uuid')) || `${str(pick(o, 'brand'))}-${str(pick(o, 'name'))}`,
-    name: str(pick(o, 'name', 'title', 'fragrance', 'fragrance_name')),
-    brand: str(pick(o, 'brand', 'brand_name', 'house', 'designer')),
-    year: Number(pick(o, 'year', 'release_year', 'launch_year')) || undefined,
-    gender: str(pick(o, 'gender', 'gender_lean')) || undefined,
-    rating,
-    notes: {
-      top: strList(pick(o, 'notes_top', 'top_notes') ?? pick(p, 'top', 'top_notes')),
-      heart: strList(pick(o, 'notes_middle', 'middle_notes', 'heart_notes') ?? pick(p, 'middle', 'heart', 'middle_notes')),
-      base: strList(pick(o, 'notes_base', 'base_notes') ?? pick(p, 'base', 'base_notes')),
-    },
-    accords,
-    longevity: metric(pick(o, 'longevity', 'performance.longevity', 'wear.longevity')),
-    sillage: metric(pick(o, 'sillage', 'projection', 'performance.sillage', 'performance.projection', 'wear.sillage')),
-    seasonality: seasons(pick(o, 'seasonality', 'seasons', 'performance.seasonality', 'wear.seasonality')),
-    image: imageUrl(pick(o, 'image_url', 'image', 'imageUrl', 'thumbnail', 'thumbnail_url', 'picture', 'photo', 'bottle_image', 'images', 'media.image')),
+    slug,
+    publicId: str(o.public_id) || undefined,
+    name,
+    brand: str(o.brand_name) || undefined,
+    brandSlug: str(o.brand_slug) || undefined,
+    rating: score(o.rating),
   }
 }
 
-/** Primo URL https plausibile tra stringa, lista o oggetto { url }. */
-function imageUrl(v: unknown): string | undefined {
-  if (Array.isArray(v)) return v.map(imageUrl).find(Boolean)
-  if (isObj(v)) return imageUrl(pick(v, 'url', 'src', 'large', 'medium', 'small', 'href'))
-  return typeof v === 'string' && /^https:\/\//i.test(v.trim()) ? v.trim() : undefined
-}
-
-/** Metrica 0-1: numero diretto o oggetto { score }. Valori 0-5 o 0-10 vengono riportati a 0-1. */
-function metric(v: unknown): number | undefined {
-  const n = typeof v === 'number' ? v : isObj(v) ? Number(pick(v, 'score', 'value')) : NaN
-  if (!Number.isFinite(n)) return undefined
-  if (n > 1 && n <= 5) return n / 5
-  if (n > 5 && n <= 10) return n / 10
-  return n >= 0 && n <= 1 ? n : undefined
-}
-
-function seasons(v: unknown): Record<string, number> | undefined {
-  if (!isObj(v)) return undefined
-  const out: Record<string, number> = {}
-  for (const [k, raw] of Object.entries(v)) {
-    const m = metric(raw)
-    if (m != null) out[k.toLowerCase()] = m
+export function normalizeProfile(slug: string, o: Obj): CatalogProfile {
+  const id = isObj(o.identity) ? o.identity : {}
+  const perf = isObj(o.performance) ? o.performance : {}
+  const pyr = isObj(o.note_pyramid) ? o.note_pyramid : {}
+  const acc = isObj(o.accords) ? o.accords : {}
+  const rem = isObj(o.reminds_of) ? o.reminds_of : {}
+  const season = isObj(perf.season) && isObj(perf.season.by_season) ? (perf.season.by_season as Obj) : {}
+  const seasons: CatalogProfile['seasons'] = {}
+  for (const k of ['spring', 'summer', 'fall', 'winter'] as const) {
+    const s = score(season[k])
+    if (s != null) seasons[k] = s
   }
-  return Object.keys(out).length ? out : undefined
+  const rating = isObj(id.rating) ? id.rating : {}
+  return {
+    slug: str(id.fragrance_slug) || slug,
+    publicId: str(id.public_id) || undefined,
+    name: str(id.name) || str(pyr.fragrance_name) || str(acc.fragrance_name),
+    brand: str(id.brand_name),
+    brandSlug: str(id.brand_slug) || undefined,
+    year: num(id.release_year),
+    description: str(id.description) || undefined,
+    gender: score(id.gender),
+    rating: num(rating.score),
+    ratingVotes: num(rating.n_records),
+    longevity: score(perf.longevity),
+    sillage: score(perf.sillage),
+    projection: score(perf.projection),
+    seasons,
+    night: score(perf.time_of_day),
+    accords: (Array.isArray(acc.accords) ? acc.accords : [])
+      .filter(isObj)
+      .map((a) => ({ name: str(a.name), pct: num(a.percentage) ?? Math.round((num(a.score) ?? 0) * 100) }))
+      .filter((a) => a.name),
+    notes: { top: strs(pyr.top), heart: strs(pyr.middle ?? pyr.heart), base: strs(pyr.base) },
+    remindsOf: (Array.isArray(rem.reminds_of) ? rem.reminds_of : [])
+      .filter(isObj)
+      .map((r) => ({ slug: str(r.fragrance_slug), name: str(r.name), ratio: num(r.like_ratio) ?? 0 }))
+      .filter((r) => r.slug && r.name),
+    priceValue: score(o.price_value),
+  }
 }
 
 // ---------- API usate dall'app ----------
 
-export async function searchCatalog(apiKey: string, query: string): Promise<CatalogItem[]> {
-  const data = await callTool(apiKey, 'search_fragrances', { query, limit: 10 })
-  const list = findList(data)
-  if (list.length) return list.map(normalizeItem).filter((i) => i.name)
-  if (typeof data === 'string' && data.trim()) {
-    return [{ id: `raw-${query}`, name: query, brand: '', notes: { top: [], heart: [], base: [] }, accords: [], raw: data }]
-  }
-  return []
+export async function search(apiKey: string, query: string, limit = 10): Promise<SearchHit[]> {
+  const d = await callTool(apiKey, 'search_fragrances', { query, limit })
+  return (Array.isArray(d.results) ? d.results : []).filter(isObj).map(normalizeHit).filter((h): h is SearchHit => !!h)
 }
 
-/** Profilo completo: identità + piramide + accordi. Un'unica chiamata se il servizio la supporta. */
-export async function getProfile(apiKey: string, item: CatalogItem): Promise<CatalogItem> {
-  const ref = item.id && !item.id.startsWith('raw-') ? item.id : `${item.brand} ${item.name}`.trim()
-  const data = await callTool(apiKey, 'get_fragrance_profile', { fragrance: ref, slug: ref, query: ref })
-  if (isObj(data)) {
-    const inner = isObj(data.fragrance) ? { ...data, ...data.fragrance } : data
-    const full = normalizeItem(inner)
-    return {
-      ...item,
-      ...Object.fromEntries(Object.entries(full).filter(([, v]) => v !== undefined && v !== '')),
-      notes: {
-        top: full.notes.top.length ? full.notes.top : item.notes.top,
-        heart: full.notes.heart.length ? full.notes.heart : item.notes.heart,
-        base: full.notes.base.length ? full.notes.base : item.notes.base,
-      },
-      accords: full.accords.length ? full.accords : item.accords,
-    }
-  }
-  return { ...item, raw: typeof data === 'string' ? data : item.raw }
+export const PROFILE_SECTIONS = ['identity', 'performance', 'note_pyramid', 'accords', 'reminds_of', 'price_value']
+
+export async function getProfile(apiKey: string, slug: string): Promise<CatalogProfile> {
+  const d = await callTool(apiKey, 'get_fragrance_profile', { fragrance_slug: slug, sections: PROFILE_SECTIONS })
+  const p = normalizeProfile(slug, d)
+  if (!p.name) throw new CatalogError('Profilo vuoto dal catalogo.', JSON.stringify(d).slice(0, 300))
+  return p
 }
 
-export async function testKey(apiKey: string): Promise<number> {
+export interface FilteredQuery {
+  notes?: string[]
+  accords?: string[]
+  gender?: 'male' | 'female' | 'unisex'
+  season?: 'spring' | 'summer' | 'fall' | 'winter'
+  exclude?: string[]
+  minVotes?: number
+  sortBy?: 'rating' | 'season' | 'engagement'
+}
+
+export async function searchFiltered(apiKey: string, q: FilteredQuery): Promise<SearchHit[]> {
+  const args: Record<string, unknown> = { result_limit: 10, min_rating_votes: q.minVotes ?? 300, sort_by: q.sortBy ?? 'rating' }
+  if (q.notes?.length) args.notes = q.notes
+  if (q.accords?.length) args.accords = q.accords
+  if (q.gender) args.filter_gender = q.gender
+  if (q.season) {
+    args.filter_season = q.season
+    args.min_season_category = 'good'
+  }
+  if (q.exclude?.length) args.exclude_slugs = q.exclude
+  const d = await callTool(apiKey, 'search_fragrances_filtered', args)
+  return (Array.isArray(d.results) ? d.results : []).filter(isObj).map(normalizeHit).filter((h): h is SearchHit => !!h)
+}
+
+export async function recommendNext(apiKey: string, owned: string[], gender?: 'male' | 'female'): Promise<{ summary: string; picks: SearchHit[] }> {
+  const args: Record<string, unknown> = { intent: 'next_bottle', owned_slugs: owned.slice(0, 60) }
+  if (gender) args.filter_gender = gender
+  const d = await callTool(apiKey, 'recommend', args)
+  const picks = (Array.isArray(d.picks) ? d.picks : []).filter(isObj).map(normalizeHit).filter((h): h is SearchHit => !!h)
+  return { summary: str(d.summary), picks }
+}
+
+/** Verifica la chiave con una ricerca reale. */
+export async function testKey(apiKey: string): Promise<SearchHit[]> {
   sessionId = null
-  const r = await searchCatalog(apiKey, 'Le Male Le Parfum')
-  return r.length
+  return search(apiKey, 'Aventus', 3)
+}
+
+// ---------- foto dal negozio ScentRev (pubblico, senza chiave, catalogo ridotto) ----------
+
+const slugify = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+/** Cerca la foto del flacone nel negozio ScentRev; null se non c'è o il nome non coincide. */
+export async function shopImage(name: string, brand: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${SHOP_SEARCH}?q=${encodeURIComponent(name)}&limit=5`, { signal: AbortSignal.timeout(12000) })
+    if (!res.ok) return null
+    const list = (await res.json()) as Obj[]
+    const want = slugify(name)
+    const b = slugify(brand).split('-')[0]
+    for (const it of Array.isArray(list) ? list : []) {
+      const n = slugify(str(it.name)).replace(new RegExp(`^${b}-`), '')
+      const ib = slugify(str(it.brand_name) || str(it.brand))
+      const img = str(it.primary_image_url) || str(it.image_url)
+      if (img.startsWith('https://') && n === want.replace(new RegExp(`^${b}-`), '') && ib.includes(b)) return img
+    }
+  } catch {
+    /* nessuna foto */
+  }
+  return null
 }

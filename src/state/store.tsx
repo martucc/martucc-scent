@@ -6,7 +6,9 @@ import { initialData, loadData, saveData } from '../services/storage'
 type Action =
   | { type: 'load'; data: AppData }
   | { type: 'upsertPerfume'; perfume: Perfume }
+  | { type: 'patchPerfume'; id: string; patch: Partial<Perfume> }
   | { type: 'deletePerfume'; id: string }
+  | { type: 'patch'; patch: Partial<AppData> }
   | { type: 'addLog'; log: WearLog }
   | { type: 'updateLog'; log: WearLog }
   | { type: 'deleteLog'; id: string }
@@ -38,6 +40,10 @@ export function reducer(state: AppData, a: Action): AppData {
           : [...state.perfumes, a.perfume],
       }
     }
+    case 'patchPerfume':
+      return { ...state, perfumes: state.perfumes.map((p) => (p.id === a.id ? { ...p, ...a.patch } : p)) }
+    case 'patch':
+      return { ...state, ...a.patch }
     case 'deletePerfume':
       return {
         ...state,

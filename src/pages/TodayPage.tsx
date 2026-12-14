@@ -68,94 +68,80 @@ export default function TodayPage() {
   const dateLabel = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
   const [hero, ...alts] = result.top
   const [ctxOpen, setCtxOpen] = useState(false)
+  const wornToday = data.logs.filter((l) => l.date === today)
+  const wornNames = wornToday.map((l) => data.perfumes.find((p) => p.id === l.perfumeId)?.name).filter(Boolean)
 
   return (
     <div className="rise">
-      <header className="px-1 pb-5 pt-3">
-        <p className="eyebrow cap-first">{dateLabel}</p>
-        <h1 className="display text-[34px]">{greeting()}, Martucc</h1>
+      <header className="flex items-start justify-between gap-3 px-1 pb-5 pt-2">
+        <div>
+          <p className="eyebrow cap-first">{dateLabel}</p>
+          <h1 className="display text-[34px]">{greeting()}</h1>
+        </div>
+        <button onClick={() => setEditWeather(true)} className="card mt-1 flex items-center gap-2 rounded-full px-4 py-2.5 transition-transform active:scale-95">
+          <span className="text-[20px]">{weatherEmoji(weather.code)}</span>
+          <span className="text-[19px] font-semibold tabular-nums">{Math.round(weather.tempC)}°</span>
+        </button>
       </header>
 
-      {/* Meteo */}
-      <div className="card p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[17px] font-semibold">{LUGO.name}</p>
-            <p className="mt-1 text-[64px] font-light leading-none tracking-tighter tabular-nums">{Math.round(weather.tempC)}°</p>
-            <p className="mt-2 text-[17px] text-muted">{weatherLabel(weather.code) || (data.lastWeather ? 'Inserito a mano' : 'Meteo da inserire')}</p>
-          </div>
-          <div className="flex flex-col items-end gap-2 pt-1">
-            <span className="rounded-full bg-surface-2 px-3 py-1.5 text-[15px]">💧 {weather.humidity}%</span>
-            <span className="rounded-full bg-surface-2 px-3 py-1.5 text-[15px]">💨 {weather.windKmh} km/h</span>
-          </div>
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5">
-          <span className="text-[15px] text-muted">
-            {weather.source === 'online' && 'Aggiornato alle ' + new Date(weather.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
-            {weather.source === 'cache' && 'Ultimo dato salvato'}
-            {weather.source === 'manuale' && 'Inserito a mano'}
-          </span>
-          <span className="flex gap-5 text-[16px] font-semibold text-gold">
-            <button onClick={() => setEditWeather(true)}>Modifica</button>
-            <button onClick={refresh} disabled={loading}>
-              {loading ? 'Aggiorno…' : 'Aggiorna'}
-            </button>
-          </span>
-        </div>
-        {weatherError && <p className="mt-2 text-[15px] text-warn">{weatherError}</p>}
-      </div>
-
-      {/* Contesto */}
-      <button onClick={() => setCtxOpen(true)} className="card mt-3 flex w-full items-center gap-4 p-5 text-left transition-transform active:scale-[0.99]">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15 text-[22px]">{OCCASION_ICON[prefs.occasion]}</span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[19px] font-semibold">{capFirst(prefs.occasion)}</p>
-          <p className="mt-0.5 text-[15px] leading-snug text-muted">
-            {capFirst(prefs.setting)} · {prefs.outfit.style}, colori {prefs.outfit.colors} · intensità {prefs.intensity}
-          </p>
-        </div>
-        <span className="text-[24px] text-faint">›</span>
+      <Chips
+        options={[...OCCASIONS]}
+        value={prefs.occasion}
+        onChange={(v) => setPrefs({ occasion: v })}
+        render={(o) => `${OCCASION_ICON[o]}  ${capFirst(o)}`}
+      />
+      <button onClick={() => setCtxOpen(true)} className="mt-3 px-1 text-[15px] text-muted">
+        {capFirst(prefs.setting)} · {prefs.outfit.style}, {prefs.outfit.colors} · intensità {prefs.intensity} <span className="text-gold">Cambia</span>
       </button>
 
-      {/* Consigli */}
-      <SectionTitle>Da indossare oggi</SectionTitle>
-      {!hero ? (
-        <Empty
-          title="Nessun profumo, per ora"
-          text="Importa la tua collezione o aggiungi i profumi che possiedi: il consiglio arriva subito."
-          action={
-            <Link to="/collezione">
-              <Button>Vai alla collezione</Button>
-            </Link>
-          }
-        />
-      ) : (
-        <>
+      {wornNames.length > 0 && (
+        <div className="mt-5 flex items-center gap-3 rounded-2xl bg-good/10 px-4 py-3 text-[16px]">
+          <span className="text-good">✓</span>
+          <span>
+            Oggi indossi <b>{wornNames.join(', ')}</b>
+          </span>
+        </div>
+      )}
+
+      <div className="mt-5">
+        {!hero ? (
+          <Empty
+            icon="🧴"
+            title="Nessun profumo, per ora"
+            text="Importa la tua collezione o aggiungi i profumi che possiedi: il consiglio arriva subito."
+            action={
+              <Link to="/collezione">
+                <Button>Vai alla collezione</Button>
+              </Link>
+            }
+          />
+        ) : (
           <HeroCard rec={hero} onWear={() => setWearing(hero)} />
-          {alts.length > 0 && (
-            <div className="card mt-3 px-5">
-              {alts.map((r, i) => (
-                <AltRow key={r.perfume.id} rec={r} rank={i + 2} last={i === alts.length - 1} onWear={() => setWearing(r)} />
-              ))}
-            </div>
-          )}
+        )}
+      </div>
+
+      {alts.length > 0 && (
+        <>
+          <SectionTitle>In alternativa</SectionTitle>
+          <div className="grid grid-cols-2 gap-3">
+            {alts.slice(0, 2).map((r) => (
+              <AltCard key={r.perfume.id} rec={r} onWear={() => setWearing(r)} />
+            ))}
+          </div>
         </>
       )}
 
-      {result.excluded.length > 0 && (
-        <p className="mt-5 px-1 text-[15px] leading-relaxed text-muted">
-          Esclusi dai consigli: {result.excluded.map((e) => `${e.perfume.name} (${e.reason})`).join(', ')}.
-        </p>
-      )}
+      <p className="mt-6 px-1 text-[14px] leading-relaxed text-faint">
+        {LUGO.name} · {weatherLabel(weather.code) || 'meteo inserito a mano'}
+        {weather.source === 'online' && ` · aggiornato alle ${new Date(weather.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`}
+        {weatherError ? ` · ${weatherError}` : ''}
+        {result.excluded.length > 0 && ` · Esclusi: ${result.excluded.map((e) => `${e.perfume.name} (${e.reason.toLowerCase()})`).join(', ')}`}
+      </p>
 
       <Sheet open={ctxOpen} onClose={() => setCtxOpen(false)} title="La tua giornata">
         <div className="space-y-6">
           <div>
-            <Label>Occasione</Label>
-            <Chips options={OCCASIONS} value={prefs.occasion} onChange={(v) => setPrefs({ occasion: v })} render={(o) => `${OCCASION_ICON[o]} ${capFirst(o)}`} />
-          </div>
-          <div>
-            <Label>Ambiente</Label>
+            <Label>Dove sarai</Label>
             <Segmented options={SETTINGS} value={prefs.setting} onChange={(v) => setPrefs({ setting: v })} />
           </div>
           <div>
@@ -167,7 +153,7 @@ export default function TodayPage() {
             <Chips options={COLORS} value={prefs.outfit.colors} onChange={(v) => setPrefs({ outfit: { ...prefs.outfit, colors: v } })} />
           </div>
           <div>
-            <Label>Intensità</Label>
+            <Label>Quanto vuoi farti sentire</Label>
             <Segmented options={INTENSITIES} value={prefs.intensity} onChange={(v) => setPrefs({ intensity: v })} />
           </div>
           <Button className="w-full" onClick={() => setCtxOpen(false)}>
@@ -176,7 +162,14 @@ export default function TodayPage() {
         </div>
       </Sheet>
 
-      <WeatherSheet open={editWeather} onClose={() => setEditWeather(false)} weather={weather} onSave={(w) => dispatch({ type: 'setWeather', weather: w })} />
+      <WeatherSheet
+        open={editWeather}
+        onClose={() => setEditWeather(false)}
+        weather={weather}
+        loading={loading}
+        onRefresh={refresh}
+        onSave={(w) => dispatch({ type: 'setWeather', weather: w })}
+      />
 
       {wearing && (
         <LogSheet
@@ -197,6 +190,17 @@ export default function TodayPage() {
       )}
     </div>
   )
+}
+
+function weatherEmoji(code?: number) {
+  if (code == null) return '🌡️'
+  if (code === 0) return '☀️'
+  if (code <= 2) return '🌤️'
+  if (code === 3) return '☁️'
+  if (code <= 48) return '🌫️'
+  if (code <= 67 || (code >= 80 && code <= 82)) return '🌧️'
+  if (code <= 77 || code === 85 || code === 86) return '❄️'
+  return '⛈️'
 }
 
 function SprayPill({ n }: { n: number }) {
@@ -239,82 +243,93 @@ function HeroCard({ rec, onWear }: { rec: Recommendation; onWear: () => void }) 
   const [open, setOpen] = useState(false)
   const p = rec.perfume
   return (
-    <div className="card p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-[15px] font-semibold text-gold">Il consiglio di oggi</p>
-        <ScoreRing score={rec.score} size={48} />
-      </div>
-      <Link to={`/profumo/${p.id}`} className="mt-3 flex items-center gap-4">
-        <Bottle perfume={p} size={96} round={26} />
-        <div className="min-w-0">
-          <p className="text-[15px] text-muted">{p.brand}</p>
-          <p className="text-[26px] font-bold leading-tight tracking-tight">{p.name}</p>
+    <div className="card overflow-hidden p-0">
+      <Link to={`/profumo/${p.id}`} className="relative block">
+        <div className="aspect-[4/3] w-full">
+          <Bottle perfume={p} radius={0} />
         </div>
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#1c1c1e] to-transparent" />
+        <span className="liquid-glass absolute left-4 top-4 rounded-full px-3.5 py-1.5 text-[14px] font-semibold">Il consiglio di oggi</span>
+        <span className="absolute right-4 top-4">
+          <ScoreRing score={rec.score} size={48} />
+        </span>
       </Link>
-      <div className="mt-4">
-        <SprayPill n={rec.sprays} />
-      </div>
-      <p className="mt-4 text-[17px] leading-relaxed text-text/90">{rec.motivation}</p>
-      {open && <Factors rec={rec} />}
-      <div className="mt-5 flex gap-3">
-        <Button className="flex-1" onClick={onWear}>
-          Lo indosso
-        </Button>
-        <Button variant="secondary" className="flex-1" onClick={() => setOpen(!open)}>
-          {open ? 'Chiudi' : 'Perché?'}
-        </Button>
+      <div className="px-5 pb-5">
+        <p className="text-[16px] text-muted">{p.brand}</p>
+        <p className="text-[28px] font-bold leading-tight tracking-tight">{p.name}</p>
+        <div className="mt-3">
+          <SprayPill n={rec.sprays} />
+        </div>
+        <p className="mt-4 text-[17px] leading-relaxed text-text/90">{rec.motivation}</p>
+        {open && <Factors rec={rec} />}
+        <div className="mt-5 flex gap-3">
+          <Button className="flex-1" onClick={onWear}>
+            Lo indosso
+          </Button>
+          <Button variant="secondary" className="flex-1" onClick={() => setOpen(!open)}>
+            {open ? 'Chiudi' : 'Perché?'}
+          </Button>
+        </div>
       </div>
     </div>
   )
 }
 
-function AltRow({ rec, rank, last, onWear }: { rec: Recommendation; rank: number; last: boolean; onWear: () => void }) {
-  const [open, setOpen] = useState(false)
+function AltCard({ rec, onWear }: { rec: Recommendation; onWear: () => void }) {
   const p = rec.perfume
   return (
-    <div className={cx('py-4', !last && 'border-b border-line')}>
-      <div className="flex cursor-pointer items-center gap-3.5" onClick={() => setOpen(!open)}>
-        <Bottle perfume={p} size={46} />
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] text-muted">
-            {rank}° · {p.brand}
-          </p>
-          <p className="truncate text-[18px] font-semibold">{p.name}</p>
-        </div>
-        <ScoreRing score={rec.score} size={40} />
-      </div>
-      {open && (
-        <div className="mt-4">
-          <SprayPill n={rec.sprays} />
-          <p className="mt-3 text-[16px] leading-relaxed text-text/90">{rec.motivation}</p>
-          <Factors rec={rec} />
-          <div className="mt-4 flex gap-3">
-            <Button className="flex-1 py-3" onClick={onWear}>
-              Lo indosso
-            </Button>
-            <Link to={`/profumo/${p.id}`} className="flex-1">
-              <Button variant="secondary" className="w-full py-3">
-                Scheda
-              </Button>
-            </Link>
-          </div>
-        </div>
-      )}
+    <div className="card flex flex-col p-2.5 pb-3.5">
+      <Link to={`/profumo/${p.id}`} className="relative block aspect-square">
+        <Bottle perfume={p} radius={18} />
+        <span className="absolute right-2 top-2">
+          <ScoreRing score={rec.score} size={38} />
+        </span>
+      </Link>
+      <p className="mt-3 truncate px-1 text-[14px] text-muted">{p.brand}</p>
+      <p className="line-clamp-2 min-h-[2.6em] px-1 text-[16px] font-semibold leading-snug">{p.name}</p>
+      <button onClick={onWear} className="mx-1 mt-2.5 rounded-full bg-surface-2 py-2.5 text-[15px] font-semibold text-gold">
+        Lo indosso · {rec.sprays}
+      </button>
     </div>
   )
 }
 
-function WeatherSheet({ open, onClose, weather, onSave }: { open: boolean; onClose: () => void; weather: Weather; onSave: (w: Weather) => void }) {
-  return open ? <WeatherForm onClose={onClose} weather={weather} onSave={onSave} /> : null
+function WeatherSheet({
+  open,
+  onClose,
+  weather,
+  onSave,
+  onRefresh,
+  loading,
+}: {
+  open: boolean
+  onClose: () => void
+  weather: Weather
+  onSave: (w: Weather) => void
+  onRefresh: () => void
+  loading: boolean
+}) {
+  return open ? <WeatherForm onClose={onClose} weather={weather} onSave={onSave} onRefresh={onRefresh} loading={loading} /> : null
 }
 
-function WeatherForm({ onClose, weather, onSave }: { onClose: () => void; weather: Weather; onSave: (w: Weather) => void }) {
+function WeatherForm({ onClose, weather, onSave, onRefresh, loading }: { onClose: () => void; weather: Weather; onSave: (w: Weather) => void; onRefresh: () => void; loading: boolean }) {
   const [t, setT] = useState(String(weather.tempC))
   const [h, setH] = useState(String(weather.humidity))
   const [w, setW] = useState(String(weather.windKmh))
   return (
-    <Sheet open onClose={onClose} title="Meteo manuale">
-      <p className="mb-4 text-[15px] text-muted">Utile offline o se il meteo di {LUGO.name} non rispecchia dove sarai.</p>
+    <Sheet open onClose={onClose} title={`Meteo · ${LUGO.name}`}>
+      <div className="mb-6 flex items-end justify-between">
+        <div>
+          <p className="text-[56px] font-light leading-none tracking-tighter tabular-nums">{Math.round(weather.tempC)}°</p>
+          <p className="mt-2 text-[16px] text-muted">
+            {weatherLabel(weather.code) || 'Inserito a mano'} · 💧 {weather.humidity}% · 💨 {weather.windKmh} km/h
+          </p>
+        </div>
+        <Button variant="secondary" className="py-2.5 text-[15px]" onClick={onRefresh} disabled={loading}>
+          {loading ? 'Aggiorno…' : 'Aggiorna'}
+        </Button>
+      </div>
+      <p className="mb-3 text-[15px] text-muted">Oppure inseriscilo a mano (utile offline o se sarai altrove):</p>
       <div className="grid grid-cols-3 gap-3">
         <div>
           <Label>Temperatura °C</Label>

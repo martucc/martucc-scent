@@ -4,9 +4,7 @@ import type { Level, Perfume } from '../domain/types'
 import { CONCENTRATIONS, FAMILIES, OCCASIONS, SEASONS, STATUSES, STATUS_LABEL } from '../domain/labels'
 import { useStore } from '../state/store'
 import { uid } from '../lib/dates'
-import { Button, Card, Chips, Label, MultiChips, SectionTitle, Segmented, Sheet, Stepper } from '../components/ui'
-import { parseFragrantica } from '../domain/fragranticaImport'
-import { BackButton } from './PerfumeDetailPage'
+import { BackButton, Button, Card, Chips, Label, MultiChips, SectionTitle, Segmented, Stepper } from '../components/ui'
 
 function blank(): Perfume {
   return {
@@ -44,9 +42,6 @@ export default function PerfumeFormPage() {
   const existing = id ? data.perfumes.find((p) => p.id === id) : undefined
   const draft = (useLocation().state as { draft?: Partial<Perfume> } | null)?.draft
   const [p, setP] = useState<Perfume>(() => (existing ? { ...existing, placeholder: undefined } : { ...blank(), ...draft }))
-  const [pasteOpen, setPasteOpen] = useState(false)
-  const [pasteText, setPasteText] = useState('')
-  const [pasteMsg, setPasteMsg] = useState<string | null>(null)
   const [notesText, setNotesText] = useState({
     top: p.notes.top.join(', '),
     heart: p.notes.heart.join(', '),
@@ -55,32 +50,9 @@ export default function PerfumeFormPage() {
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof Perfume>(k: K, v: Perfume[K]) => setP((x) => ({ ...x, [k]: v }))
 
-  function applyPaste() {
-    const r = parseFragrantica(pasteText)
-    const found = r.notes.top.length + r.notes.heart.length + r.notes.base.length
-    if (!found && !r.families.length) {
-      setPasteMsg('Non ho trovato note nel testo. Copia la parte con la piramide olfattiva o la descrizione.')
-      return
-    }
-    setNotesText({
-      top: r.notes.top.join(', ') || notesText.top,
-      heart: r.notes.heart.join(', ') || notesText.heart,
-      base: r.notes.base.join(', ') || notesText.base,
-    })
-    setP((x) => ({
-      ...x,
-      brand: x.brand || r.brand || '',
-      name: x.name || r.name || '',
-      families: r.families.length ? r.families : x.families,
-    }))
-    setPasteOpen(false)
-    setPasteText('')
-    setPasteMsg(null)
-  }
-
   function save() {
     if (!p.brand.trim() || !p.name.trim()) return setError('Brand e nome sono obbligatori.')
-    if (p.families.length === 0) return setError('Scegli almeno una famiglia: serve all’algoritmo.')
+    if (!p.catalog && p.families.length === 0) return setError('Scegli almeno una famiglia: serve per i consigli.')
     const perfume: Perfume = {
       ...p,
       brand: p.brand.trim(),
@@ -100,7 +72,12 @@ export default function PerfumeFormPage() {
           Salva
         </button>
       </div>
-      <h1 className="display pb-2 pt-3 text-[30px]">{existing ? 'Modifica profumo' : 'Nuovo profumo'}</h1>
+      <h1 className="display pb-2 pt-3 text-[30px]">{existing ? 'Modifica' : 'Nuovo profumo'}</h1>
+      {p.catalog ? (
+        <p className="px-1 text-[15px] leading-relaxed text-muted">Note, accordi, stagioni e durata arrivano dal catalogo. Qui modifichi solo i tuoi dati.</p>
+      ) : (
+        <p className="px-1 text-[15px] leading-relaxed text-muted">Profumo inserito a mano: compila tu note e profilo. Se esiste nel catalogo, conviene collegarlo dalla sua scheda.</p>
+      )}
 
       <SectionTitle>Identità</SectionTitle>
       <Card className="space-y-4">
@@ -115,10 +92,6 @@ export default function PerfumeFormPage() {
         <div>
           <Label>Concentrazione</Label>
           <Chips options={['—', ...CONCENTRATIONS] as const} value={p.concentration ?? '—'} onChange={(v) => set('concentration', v === '—' ? null : v)} />
-        </div>
-        <div>
-          <Label>Carattere in poche parole</Label>
-          <input className="field" value={p.character} onChange={(e) => set('character', e.target.value)} placeholder="Es. dolce e pulito" />
         </div>
         <div>
           <Label>Stato</Label>
@@ -143,7 +116,9 @@ export default function PerfumeFormPage() {
         </div>
       </Card>
 
-      <SectionTitle right={<button onClick={() => setPasteOpen(true)} className="text-[15px] text-gold">Incolla da Fragrantica</button>}>Note</SectionTitle>
+      {!p.catalog && (
+        <>
+      <SectionTitle>Note</SectionTitle>
       <Card className="space-y-4">
         {(['top', 'heart', 'base'] as const).map((k) => (
           <div key={k}>
@@ -175,8 +150,14 @@ export default function PerfumeFormPage() {
           <Label>Proiezione</Label>
           <Segmented options={['1', '2', '3', '4', '5'] as const} value={String(p.projection) as '1'} onChange={(v) => set('projection', Number(v) as Level)} />
         </div>
+      </Card>
+        </>
+      )}
+
+      <SectionTitle>Il tuo voto</SectionTitle>
+      <Card>
         <div>
-          <Label>Voto personale</Label>
+          <Label>Quanto ti piace (1-10): pesa nei consigli</Label>
           {p.rating == null ? (
             <Button variant="secondary" onClick={() => set('rating', 7)}>
               Dai un voto
@@ -210,17 +191,6 @@ export default function PerfumeFormPage() {
           <input className="field" value={p.shop} onChange={(e) => set('shop', e.target.value)} placeholder="Es. Sephora Lugo" />
         </div>
       </Card>
-
-      <Sheet open={pasteOpen} onClose={() => setPasteOpen(false)} title="Incolla da Fragrantica">
-        <p className="mb-3 text-[15px] leading-relaxed text-muted">
-          Apri il profumo su Fragrantica, seleziona e copia la descrizione o la piramide olfattiva, poi incollala qui. Il testo viene letto solo sul telefono.
-        </p>
-        <textarea className="field min-h-40 text-[15px]" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder="Es. Le note di testa sono cardamomo; le note di cuore sono lavanda e iris; le note di base sono vaniglia…" />
-        {pasteMsg && <p className="mt-2 text-[15px] text-warn">{pasteMsg}</p>}
-        <Button className="mt-4 w-full" onClick={applyPaste}>
-          Compila note e famiglie
-        </Button>
-      </Sheet>
 
       {error && <p className="mt-4 text-center text-[15px] text-bad">{error}</p>}
       <Button className="mt-6 w-full" onClick={save}>
