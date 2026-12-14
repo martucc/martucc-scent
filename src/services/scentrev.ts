@@ -39,7 +39,7 @@ export interface CatalogLogEntry {
   detail: string
 }
 export const catalogLog: CatalogLogEntry[] = []
-function log(what: string, ok: boolean, detail: string) {
+export function log(what: string, ok: boolean, detail: string) {
   catalogLog.unshift({ at: new Date().toISOString(), what, ok, detail: detail.slice(0, 400) })
   catalogLog.length = Math.min(catalogLog.length, 30)
 }
@@ -354,7 +354,10 @@ const slugify = (s: string) =>
 export async function shopImage(name: string, brand: string): Promise<string | null> {
   try {
     const res = await fetch(`${SHOP_SEARCH}?q=${encodeURIComponent(name)}&limit=5`, { signal: AbortSignal.timeout(12000) })
-    if (!res.ok) return null
+    if (!res.ok) {
+      log('foto negozio', false, `HTTP ${res.status}`)
+      return null
+    }
     const list = (await res.json()) as Obj[]
     const want = slugify(name)
     const b = slugify(brand).split('-')[0]
@@ -364,8 +367,8 @@ export async function shopImage(name: string, brand: string): Promise<string | n
       const img = str(it.primary_image_url) || str(it.image_url)
       if (img.startsWith('https://') && n === want.replace(new RegExp(`^${b}-`), '') && ib.includes(b)) return img
     }
-  } catch {
-    /* nessuna foto */
+  } catch (e) {
+    log('foto negozio', false, (e as Error).message)
   }
   return null
 }

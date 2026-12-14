@@ -305,6 +305,7 @@ export function PerfumeArt({
   size,
   radius = 24,
   dim,
+  own: ownProp,
 }: {
   name: string
   brand: string
@@ -314,10 +315,12 @@ export function PerfumeArt({
   size?: number
   radius?: number
   dim?: boolean
+  /** true = foto scattata da te (riempie il riquadro); false = foto prodotto su fondo chiaro. */
+  own?: boolean
 }) {
   const [broken, setBroken] = useState(false)
   const box = size ?? '100%'
-  const own = image?.startsWith('data:')
+  const own = ownProp ?? false
   const style = { width: box, height: box, borderRadius: radius }
   if (image && !broken)
     return (
@@ -369,6 +372,7 @@ export function Bottle({ perfume, size, radius }: { perfume: Perfume; size?: num
       name={perfume.name}
       brand={perfume.brand}
       image={perfume.image}
+      own={perfume.imageSource === 'mia' || (!perfume.imageSource && !!perfume.image?.startsWith('data:'))}
       hue={hueFor(perfume)}
       size={size}
       radius={radius ?? (size ? Math.round(size * 0.26) : 24)}

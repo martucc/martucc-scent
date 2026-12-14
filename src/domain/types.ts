@@ -41,6 +41,9 @@ export interface Notes {
   base: string[]
 }
 
+/** mia = scattata o scelta da te; negozio = ScentRev; obf = Open Beauty Facts (CC BY-SA). */
+export type PhotoSource = 'mia' | 'negozio' | 'obf'
+
 export interface Perfume {
   id: string
   brand: string
@@ -71,6 +74,8 @@ export interface Perfume {
   statusNote?: string
   /** Foto: data URL scattata/scelta dal telefono oppure URL dell'immagine del catalogo. */
   image?: string
+  /** Da dove viene la foto: tua, negozio ScentRev o Open Beauty Facts. */
+  imageSource?: PhotoSource
   /** Id della voce del catalogo abbinata (vecchie versioni). */
   catalogId?: string
   /** Scheda del catalogo ScentRev abbinata (dati veri della community). */

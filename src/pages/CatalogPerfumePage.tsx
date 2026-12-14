@@ -5,7 +5,8 @@ import type { WishItem } from '../domain/types'
 import { useStore } from '../state/store'
 import { applyProfile, stars } from '../domain/catalogProfile'
 import { fromSimple } from '../domain/importCollection'
-import { getProfile, shopImage, type CatalogProfile } from '../services/scentrev'
+import { getProfile, type CatalogProfile } from '../services/scentrev'
+import { findPhoto } from '../services/photos'
 import { ProfileView } from '../components/ProfileView'
 import { BackButton, Button, PerfumeArt, Spinner, cx } from '../components/ui'
 import { hueForSuggestion } from './DiscoverPage'
@@ -33,7 +34,7 @@ export default function CatalogPerfumePage() {
     ;(async () => {
       try {
         const profile = await getProfile(key, slug)
-        const image = (await shopImage(profile.name, profile.brand)) ?? undefined
+        const image = (await findPhoto(profile.name, profile.brand))?.url
         const e = { profile, image }
         cache.set(slug, e)
         if (alive) setEntry(e)

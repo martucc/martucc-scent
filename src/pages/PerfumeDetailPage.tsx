@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { fetchPhoto } from '../services/photos'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../state/store'
 import { usageByPerfume } from '../domain/stats'
@@ -19,6 +20,7 @@ export default function PerfumeDetailPage() {
   const [choosing, setChoosing] = useState(false)
   const [photoMenu, setPhotoMenu] = useState(false)
   const [photoErr, setPhotoErr] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [wearing, setWearing] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const p = data.perfumes.find((x) => x.id === id)
@@ -59,6 +61,7 @@ export default function PerfumeDetailPage() {
         </span>
       </button>
       {photoErr && <p className="mt-3 text-center text-[14px] text-bad">{photoErr}</p>}
+      {p.imageSource === 'obf' && <p className="mt-3 text-center text-[12px] text-muted">Foto: Open Beauty Facts, CC BY-SA</p>}
       <input
         ref={fileRef}
         type="file"
@@ -69,7 +72,7 @@ export default function PerfumeDetailPage() {
           e.target.value = ''
           if (!f) return
           try {
-            dispatch({ type: 'patchPerfume', id: p.id, patch: { image: await photoToDataUrl(f) } })
+            dispatch({ type: 'patchPerfume', id: p.id, patch: { image: await photoToDataUrl(f), imageSource: 'mia' } })
             setPhotoErr(null)
           } catch (err) {
             setPhotoErr((err as Error).message)
@@ -210,6 +213,24 @@ export default function PerfumeDetailPage() {
 
       <Sheet open={photoMenu} title="Foto" onClose={() => setPhotoMenu(false)}>
         <div className="space-y-3">
+          {p.imageSource !== 'negozio' && p.imageSource !== 'obf' && (
+            <Button
+              className="w-full"
+              disabled={photoBusy}
+              onClick={async () => {
+                setPhotoBusy(true)
+                const photo = await fetchPhoto(prof?.name || p.name, prof?.brand || p.brand)
+                setPhotoBusy(false)
+                if (photo) {
+                  dispatch({ type: 'patchPerfume', id: p.id, patch: photo })
+                  setPhotoErr(null)
+                  setPhotoMenu(false)
+                } else setPhotoErr('Nessuna foto del flacone trovata online: puoi scattarla tu.')
+              }}
+            >
+              {photoBusy ? 'Cerco la foto…' : 'Cerca la foto del flacone'}
+            </Button>
+          )}
           <Button
             className="w-full"
             onClick={() => {
@@ -224,7 +245,7 @@ export default function PerfumeDetailPage() {
               variant="secondary"
               className="w-full"
               onClick={() => {
-                dispatch({ type: 'patchPerfume', id: p.id, patch: { image: undefined } })
+                dispatch({ type: 'patchPerfume', id: p.id, patch: { image: undefined, imageSource: undefined } })
                 setPhotoMenu(false)
               }}
             >

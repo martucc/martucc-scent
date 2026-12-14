@@ -8,7 +8,8 @@
 import type { Perfume, Suggestion, WishItem } from '../domain/types'
 import { noteIt } from '../domain/italian'
 import { SEASON_IT, stars } from '../domain/catalogProfile'
-import { getProfile, recommendNext, searchFiltered, shopImage, type CatalogProfile } from './scentrev'
+import { getProfile, recommendNext, searchFiltered, type CatalogProfile } from './scentrev'
+import { findPhoto } from './photos'
 
 interface Cand {
   slug: string
@@ -149,7 +150,7 @@ export async function computeSuggestions(
   const items: Suggestion[] = []
   for (const it of out) if (items.length < 6 && items.filter((x) => x.kind === it.kind).length < 3) items.push(it)
   for (const it of items) {
-    const img = await shopImage(it.name, it.brand)
+    const img = (await findPhoto(it.name, it.brand))?.url
     if (img) it.image = img
   }
   const summary = notes.length

@@ -2,7 +2,8 @@
 import type { Perfume } from '../domain/types'
 import { pickMatch } from '../domain/catalogMatch'
 import { applyProfile } from '../domain/catalogProfile'
-import { CatalogError, getProfile, search, shopImage, type SearchHit } from './scentrev'
+import { CatalogError, getProfile, search, type SearchHit } from './scentrev'
+import { fetchPhoto } from './photos'
 
 export type LookupOutcome = 'trovato' | 'da_scegliere' | 'non_trovato' | 'errore'
 
@@ -19,8 +20,8 @@ export async function linkPerfume(apiKey: string, p: Perfume, hit: SearchHit, ho
   const profile = await getProfile(apiKey, hit.slug)
   let next = applyProfile(p, profile, how)
   if (!next.image) {
-    const img = await shopImage(profile.name || p.name, profile.brand || p.brand)
-    if (img) next = { ...next, image: img }
+    const photo = await fetchPhoto(profile.name || p.name, profile.brand || p.brand)
+    if (photo) next = { ...next, ...photo }
   }
   return next
 }

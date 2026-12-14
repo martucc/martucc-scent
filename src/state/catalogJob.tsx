@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useStore } from './store'
 import { lookupPerfume, needsCatalog, type LookupOutcome } from '../services/enrich'
 import { CatalogError } from '../services/scentrev'
+import { fetchPhoto } from '../services/photos'
 
 export interface JobRow {
   id: string
@@ -68,6 +69,11 @@ export function CatalogJobProvider({ children }: { children: ReactNode }) {
         busy.current = false
         return
       }
+    }
+    // Foto mancanti dei profumi già collegati (fonti pubbliche, senza chiave).
+    for (const p of dataRef.current.perfumes.filter((x) => x.catalog && !x.image)) {
+      const photo = await fetchPhoto(p.catalog!.profile.name || p.name, p.catalog!.profile.brand || p.brand)
+      if (photo) dispatch({ type: 'patchPerfume', id: p.id, patch: photo })
     }
     set(rows, { running: false, finishedAt: new Date().toISOString() })
     busy.current = false
