@@ -309,6 +309,9 @@ export interface FilteredQuery {
   exclude?: string[]
   minVotes?: number
   sortBy?: 'rating' | 'season' | 'engagement'
+  /** Categorie minime del catalogo. */
+  minSillage?: 'moderate' | 'strong' | 'enormous'
+  minLongevity?: 'moderate' | 'long_lasting' | 'eternal'
 }
 
 export async function searchFiltered(apiKey: string, q: FilteredQuery): Promise<SearchHit[]> {
@@ -321,13 +324,31 @@ export async function searchFiltered(apiKey: string, q: FilteredQuery): Promise<
     args.min_season_category = 'good'
   }
   if (q.exclude?.length) args.exclude_slugs = q.exclude
+  if (q.minSillage) args.min_sillage_category = q.minSillage
+  if (q.minLongevity) args.min_longevity_category = q.minLongevity
   const d = await callTool(apiKey, 'search_fragrances_filtered', args)
   return (Array.isArray(d.results) ? d.results : []).filter(isObj).map(normalizeHit).filter((h): h is SearchHit => !!h)
 }
 
-export async function recommendNext(apiKey: string, owned: string[], gender?: 'male' | 'female'): Promise<{ summary: string; picks: SearchHit[] }> {
+export type OccasionKey = 'office' | 'date_night' | 'signature' | 'sport' | 'cozy' | 'summer_day' | 'winter_evening' | 'fresh'
+
+/** Shortlist del catalogo per un'occasione (lavoro, serata…). */
+export async function recommendOccasion(
+  apiKey: string,
+  occasion: OccasionKey,
+  opts: { owned: string[]; gender?: 'male' | 'female'; season?: 'spring' | 'summer' | 'fall' | 'winter' },
+): Promise<SearchHit[]> {
+  const args: Record<string, unknown> = { intent: 'occasion', occasion, owned_slugs: opts.owned.slice(0, 60) }
+  if (opts.gender) args.filter_gender = opts.gender
+  if (opts.season) args.filter_season = opts.season
+  const d = await callTool(apiKey, 'recommend', args)
+  return (Array.isArray(d.picks) ? d.picks : []).filter(isObj).map(normalizeHit).filter((h): h is SearchHit => !!h)
+}
+
+export async function recommendNext(apiKey: string, owned: string[], gender?: 'male' | 'female', season?: 'spring' | 'summer' | 'fall' | 'winter'): Promise<{ summary: string; picks: SearchHit[] }> {
   const args: Record<string, unknown> = { intent: 'next_bottle', owned_slugs: owned.slice(0, 60) }
   if (gender) args.filter_gender = gender
+  if (season) args.filter_season = season
   const d = await callTool(apiKey, 'recommend', args)
   const picks = (Array.isArray(d.picks) ? d.picks : []).filter(isObj).map(normalizeHit).filter((h): h is SearchHit => !!h)
   return { summary: str(d.summary), picks }

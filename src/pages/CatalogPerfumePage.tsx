@@ -18,7 +18,7 @@ export default function CatalogPerfumePage() {
   const { data, dispatch } = useStore()
   const nav = useNavigate()
   const key = data.settings?.scentrevKey ?? ''
-  const fromSuggestions = data.discover?.items.find((s) => s.slug === slug)
+  const fromSuggestions = Object.values(data.discoverRuns ?? {}).flatMap((r) => r.items).find((s) => s.slug === slug)
   const owned = data.perfumes.find((p) => p.catalog?.slug === slug)
   const initial = cache.get(slug) ?? (fromSuggestions?.profile ? { profile: fromSuggestions.profile, image: fromSuggestions.image } : owned?.catalog ? { profile: owned.catalog.profile, image: owned.image } : undefined)
   const [entry, setEntry] = useState(initial)

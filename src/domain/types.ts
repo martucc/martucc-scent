@@ -119,6 +119,14 @@ export interface WishItem {
 }
 
 /** Un consiglio d'acquisto con i motivi, calcolato dai dati del catalogo. */
+export interface DiscoverRun {
+  at: string
+  summary?: string
+  items: Suggestion[]
+  /** Solo per la ricerca su misura: i filtri usati. */
+  query?: import('../services/discover').DiscoverQuery
+}
+
 export interface Suggestion {
   slug: string
   name: string
@@ -126,8 +134,8 @@ export interface Suggestion {
   score: number
   /** Frasi brevi già pronte da mostrare (es. "Ricorda Le Male Le Parfum"). */
   reasons: string[]
-  /** Da dove arriva: simile ai preferiti, copre una stagione, DNA delle note. */
-  kind: 'simile' | 'stagione' | 'dna'
+  /** Etichetta breve sul perché è in lista (es. "Ricorda Le Male", "Nuovo: cuoio", "Serata fuori"). */
+  kind: string
   profile?: CatalogProfile
   image?: string
 }
@@ -185,6 +193,8 @@ export interface AppData {
   wishlist?: WishItem[]
   /** Ultimi consigli d'acquisto calcolati, con la data. */
   discover?: { at: string; summary?: string; items: Suggestion[] }
+  /** Risultati delle ricerche di Scopri, per ricerca (id del preset o "su-misura"). */
+  discoverRuns?: Record<string, DiscoverRun>
   /** true dopo la guida del primo avvio. */
   onboarded?: boolean
   /** Versione del seed già applicata (per aggiornare chi aveva installato una versione precedente). */
