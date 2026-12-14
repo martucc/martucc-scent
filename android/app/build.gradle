@@ -7,13 +7,15 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def appVersionCode = providers.gradleProperty("appVersionCode").getOrElse("1").toInteger()
+
 android {
     namespace = "com.martucc.scent"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.martucc.scent"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (project.findProperty("appVersionCode") ?: "1").toInteger()
+        versionCode appVersionCode
         versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
